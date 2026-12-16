@@ -27,15 +27,19 @@ Options: `npm start -- --port 8080` picks a port, and `npm start -- --no-open` s
 
 ## What happens
 
-1. **Connect to AWS.** Pick a profile and Region. The installer shows which account and role you're signed in as.
-2. **Choose settings.** These are the same questions `deploy.sh` asks, with the quick start defaults. For a first install you only need your email.
-3. **Check the account.** Before changing anything, the installer looks at your credentials, VPC and Elastic IP quotas, Graviton (t4g) capacity, Bedrock model access, CDK bootstrap and any earlier install. Red items block the install. Yellow items are warnings.
-4. **Install MAT.** One button. MAT is built on a temporary build server in your account, so your computer doesn't need Docker or lots of memory. The page lists every install step with its status and time taken, and you can open any step to read its live log. Choose **Save full log** to keep a copy. After about 40 minutes it shows **Open MAT** and the sign-in steps.
-5. **Clean up.** Choose **Remove the temporary build server**. MAT keeps running.
+The page is a wizard: one screen per step, with **Back** and **Next** at the bottom. **Next** only unlocks once a step is complete.
+
+1. **Welcome.** What gets installed, how long it takes and what you need.
+2. **Connect.** Pick a profile and Region. The installer shows which account and role you're signed in as.
+3. **Your setup.** These are the same questions `deploy.sh` asks, with the quick start defaults. For a first install you only need your email.
+4. **Checks.** These run by themselves. Before changing anything, the installer looks at your credentials, VPC and Elastic IP quotas, Graviton (t4g) capacity, Bedrock model access, CDK bootstrap and any earlier install. Red items block the install, and a leftover install can be removed right there. Yellow items are warnings.
+5. **Review.** A summary of your choices, with links to change them, then **Install MAT**.
+6. **Installing.** MAT is built on a temporary build server in your account, so your computer doesn't need Docker or lots of memory. Every install step is listed with its status and time taken, and you can open any step to read its live log. Choose **Save full log** to keep a copy. This takes about 40 minutes.
+7. **Done.** **Open MAT**, the sign-in steps, and **Remove the build server** to tidy up. MAT keeps running.
 
 **If AWS has no capacity for an instance type.** This can happen to the temporary build server or to MAT's own server. The install pauses, and the page shows the closest instance types that are available in your Region, none of them smaller. Pick one and the install carries on with it, or cancel. For MAT's server, the build is not repeated: only the deploy runs again. The check step also confirms up front that your chosen MAT server type is offered in the Region.
 
-If you close the page, run `npm start` again and choose Connect. The installer finds the install in progress and picks up where it left off.
+If you close the page, run `npm start` again and connect. The installer finds the install in progress and picks up where it left off.
 
 ## Security notes
 

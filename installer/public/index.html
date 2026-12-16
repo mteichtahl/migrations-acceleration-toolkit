@@ -231,6 +231,26 @@ pre.log .ts{color:var(--g4);user-select:none}
 pre.log .mk{color:var(--text-accent);font-weight:600}
 pre.log .er{color:var(--red)}
 @media(prefers-reduced-motion:reduce){ol.steplist summary::after{transition:none}}
+.wiz{max-width:66rem;margin:0 auto;padding:0 max(1.25rem,3vw)}
+.wiz main{padding:1.5rem 0 3rem;max-width:none}
+.stepper{padding-top:1.5rem}
+.sbar{height:4px;background:var(--g5);border-radius:4px;overflow:hidden}.sbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stepper ol{list-style:none;margin:.9rem 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.5rem}
+.stepper li{display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;font-size:.8125rem;line-height:1.3;color:var(--g3)}
+.stepper .dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--g6);border:1px solid var(--g5);color:var(--g3)}
+.stepper li.done .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepper li.here{color:var(--white);font-weight:600}.stepper li.here .dot{background:var(--white);border-color:var(--white);color:var(--black)}
+@media(max-width:40rem){.stepper .nm{display:none}.stepper li.here .nm{display:block}}
+.panel{background:var(--g7);border:1px solid var(--g5);border-radius:.75rem;padding:clamp(1.25rem,3vw,2.25rem) clamp(1.25rem,3.5vw,2.5rem);min-height:26rem}
+.screen{padding:0;margin:0;border:0}.screen[hidden]{display:none}
+.screen h1:focus,.screen h2:focus{outline:none}
+.kicker{margin:0 0 .35rem;font-family:var(--mono);font-size:.8125rem;letter-spacing:.04em;text-transform:uppercase;color:var(--text-accent)}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin:0 0 1.5rem}
+.card{border:1px solid var(--g5);border-radius:.6rem;padding:1rem 1.1rem;background:var(--black)}
+.card b{display:block;color:var(--white);margin-bottom:.2rem}.card span{display:block;font-size:.9375rem}
+.card.tidy{margin-top:1.5rem}
+.wnav{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.25rem}
+.wnav-r{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -244,37 +264,23 @@ pre.log .er{color:var(--red)}
   <label class="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M2 20h20"/></svg><span class="lbl" hidden>Theme</span><select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
  </div>
 </header>
-<div class="layout">
-<aside class="side" aria-label="Installer steps">
- <details open><summary>Web installer</summary>
- <ul>
-  <li><a href="#connect" id="s-connect">Connect to AWS</a></li>
-  <li><a href="#configure" id="s-configure">Choose settings</a></li>
-  <li><a href="#check" id="s-check">Check the account</a></li>
-  <li><a href="#install" id="s-install">Install MAT</a></li>
- </ul></details>
- <details><summary>Quick start guide</summary>
- <ul>
-  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/" target="_blank" rel="noopener">Overview</a></li>
-  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/deployment/prerequisites/" target="_blank" rel="noopener">Prerequisites</a></li>
-  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/deployment/deploy-ec2instance/" target="_blank" rel="noopener">Deploy from an EC2 instance</a></li>
- </ul></details>
- <details><summary>Using the web UI</summary>
- <ul>
-  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/#step-2-signing-in-to-the-web-ui" target="_blank" rel="noopener">Signing in</a></li>
-  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/#step-3-creating-a-migration" target="_blank" rel="noopener">Creating a migration</a></li>
- </ul></details>
-</aside>
-<div class="page">
+<div class="wiz">
+<nav class="stepper" aria-label="Install steps"><div class="sbar"><i id="sbar"></i></div><ol id="stepper"><li id="sp-0"><span class="dot" aria-hidden="true">1</span><span class="nm">Welcome</span></li><li id="sp-1"><span class="dot" aria-hidden="true">2</span><span class="nm">Connect</span></li><li id="sp-2"><span class="dot" aria-hidden="true">3</span><span class="nm">Your setup</span></li><li id="sp-3"><span class="dot" aria-hidden="true">4</span><span class="nm">Checks</span></li><li id="sp-4"><span class="dot" aria-hidden="true">5</span><span class="nm">Review</span></li><li id="sp-5"><span class="dot" aria-hidden="true">6</span><span class="nm">Installing</span></li><li id="sp-6"><span class="dot" aria-hidden="true">7</span><span class="nm">Done</span></li></ol></nav>
 <main>
- <div class="title"><h1>Web installer</h1></div>
- <div class="body">
- <p class="intro">Deploy MAT into your AWS account from this page. It runs on your computer and uses the AWS sign-in you already have, so nothing leaves your machine except calls to AWS.</p>
- <div class="aside"><span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Note</span><p>For SSO, run <code>aws sso login --profile &lt;name&gt;</code> in a terminal before you choose Connect.</p></div>
- <nav class="mob-steps" aria-label="Installer steps"><a href="#connect" id="m-connect">1 · Connect</a><a href="#configure" id="m-configure">2 · Settings</a><a href="#check" id="m-check">3 · Check</a><a href="#install" id="m-install">4 · Install</a></nav>
-
-<section id="connect">
-  <h2>Connect to your AWS account</h2>
+<div class="panel">
+<section id="welcome" class="screen" aria-labelledby="h-welcome">
+  <p class="kicker">Step 1 of 7</p>
+  <h1 id="h-welcome">Install MAT in your AWS account</h1>
+  <p class="intro">This wizard deploys the Migrations Acceleration Toolkit for you. It runs on your computer and uses the AWS sign-in you already have, so nothing leaves your machine except calls to AWS. Nothing changes in your account until you press Install.</p>
+  <div class="cards3">
+   <div class="card"><b>About 40 minutes</b><span>Most of it runs on its own. You can leave this page open and come back.</span></div>
+   <div class="card"><b>What you need</b><span>An AWS account with admin rights, an SSO or profile sign-in, and an email for the MAT admin login.</span></div>
+   <div class="card"><b>What it creates</b><span>MAT itself, plus a temporary build server that you remove at the end.</span></div>
+  </div>
+  <div class="aside"><span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Note</span><p>For SSO, run <code>aws sso login --profile &lt;name&gt;</code> in a terminal first.</p></div>
+</section>
+<section id="connect" class="screen" hidden aria-labelledby="h-connect">
+  <p class="kicker">Step 2 of 7</p><h2 id="h-connect">Connect to AWS</h2>
   <p class="lead">Pick the AWS profile to use and the Region to install into.</p>
   <div class="grid">
    <div class="f"><label for="profile">AWS profile</label><select id="profile"></select><small id="profile-note"></small></div>
@@ -284,9 +290,8 @@ pre.log .er{color:var(--red)}
   <div class="msg" id="connect-err" hidden></div>
   <div class="acct" id="acct" hidden><div><span>Account</span><br><b id="acct-id"></b></div><div><span>Signed in as</span><br><b id="acct-arn" class="mono"></b></div></div>
 </section>
-
-<section id="configure">
-  <h2>Choose settings</h2>
+<section id="configure" class="screen" hidden aria-labelledby="h-configure">
+  <p class="kicker">Step 3 of 7</p><h2 id="h-configure">Your setup</h2>
   <p class="lead">These are the answers <code>deploy.sh</code> asks for. The defaults match the quick start, so for a first install you only need your email.</p>
   <div class="grid">
    <div class="f" id="f-AdminEmail"><label for="AdminEmail">Admin email</label><input type="email" id="AdminEmail" placeholder="you@example.com" autocomplete="email"><small>Your sign-in details and temporary password are sent here.</small><span class="err">Enter a valid email address.</span></div>
@@ -313,25 +318,29 @@ pre.log .er{color:var(--red)}
    </div>
   </details>
 </section>
-
-<section id="check">
-  <h2>Check the account</h2>
+<section id="check" class="screen" hidden aria-labelledby="h-check">
+  <p class="kicker">Step 4 of 7</p><h2 id="h-check">Checking your account</h2>
   <p class="lead">The installer looks at your account before it changes anything: credentials, quotas, Graviton capacity, Bedrock model access and any earlier install.</p>
-  <div class="row"><button class="btn alt" id="btn-check" type="button">Run checks</button><span class="meta" id="check-note">Connect first.</span></div>
+  <div class="row"><button class="btn alt" id="btn-check" type="button">Run the checks again</button><span class="meta" id="check-note">Connect first.</span></div>
   <ul class="checks2" id="checks"></ul>
   <p class="meta">For a production migration MAT also needs a network path to your source databases (VPN, Direct Connect or VPC peering). The sample data walkthrough doesn't.</p>
 </section>
-
-<section id="install">
-  <h2>Install MAT</h2>
-  <div id="pre">
+<section id="review" class="screen" hidden aria-labelledby="h-review">
+  <p class="kicker">Step 5 of 7</p>
+  <h2 id="h-review">Review and install</h2>
+  <p class="lead">Check your choices. Install starts the build in your account.</p>
+  
    <dl class="sum" id="sum"></dl>
+   <div class="row"><button class="btn alt sm" type="button" data-go="1">Change account or Region</button><button class="btn alt sm" type="button" data-go="2">Change settings</button></div>
    <div class="aside caution"><span class="t"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 16h-2v-2h2v2Zm0-4h-2v-4h2v4Z"/></svg>Caution</span><p>MAT is built on a temporary server in your account, with administrator rights so it can set up MAT's roles and certificate. Remove it once MAT is up. MAT keeps running.</p></div>
    <label class="inline"><input type="checkbox" id="keep"> Keep the build server if the install fails, so I can look at its log</label>
-   <div class="row"><button class="btn big" id="btn-install" type="button" disabled>Install MAT</button><span class="meta" id="install-note">Finish the steps above first.</span></div>
+   
    <div class="msg" id="install-err" hidden></div>
-  </div>
-  <div id="prog" hidden>
+</section>
+<section id="install" class="screen" hidden aria-labelledby="h-install">
+  <p class="kicker">Step 6 of 7</p>
+  <h2 id="h-install">Installing MAT</h2>
+  
    <p class="lead" id="prog-head"></p>
    <div class="bar"><i id="prog-bar" style="width:0%"></i></div>
    <p class="meta" id="prog-meta"></p>
@@ -344,7 +353,12 @@ pre.log .er{color:var(--red)}
    <div class="logbar"><span class="meta" id="log-note">Logs appear here as each step runs.</span><span class="spacer"></span><button class="btn alt sm" id="btn-expand" type="button">Open all steps</button><button class="btn alt sm" id="btn-savelog" type="button">Save full log</button></div>
    <ol class="steplist" id="steplist"></ol>
    <div class="msg" id="prog-err" hidden></div>
-   <div id="done" hidden>
+  <div class="row"><button class="btn alt" id="btn-remove" type="button" hidden>Remove the temporary build server</button><button class="btn alt" id="btn-again" type="button" hidden>Start a new install</button></div>
+</section>
+<section id="finish" class="screen" hidden aria-labelledby="h-finish">
+  <p class="kicker">Step 7 of 7</p>
+  <h2 id="h-finish">MAT is ready 🎉</h2>
+  <div id="done">
     <div class="row"><a class="btn big" id="mat-url" href="#" target="_blank" rel="noopener">Open MAT</a><span class="mono" id="mat-url-text"></span></div>
     <ol class="how">
      <li>Your browser warns about the self-signed certificate unless you set a custom domain. Choose Advanced, then Proceed.</li>
@@ -354,19 +368,12 @@ pre.log .er{color:var(--red)}
      <li>Review the tabs and choose Submit inventory. Your first migration is moving.</li>
     </ol>
    </div>
-   <div class="row"><button class="btn alt" id="btn-remove" type="button" hidden>Remove the temporary build server</button><button class="btn alt" id="btn-again" type="button" hidden>Start a new install</button></div>
-  </div>
+  <div class="card tidy"><b>Tidy up</b><span id="tidy-note">The temporary build server isn't needed any more. Removing it doesn't touch MAT.</span><div class="row"><button class="btn alt" id="btn-tidy" type="button">Remove the build server</button></div></div>
 </section>
-<footer>MAT web installer. Runs locally and talks only to AWS with your credentials. Your settings are remembered in this browser.</footer>
- </div>
-</main>
-<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul>
- <li><a href="#connect" id="t-connect">Connect to your AWS account</a></li>
- <li><a href="#configure" id="t-configure">Choose settings</a></li>
- <li><a href="#check" id="t-check">Check the account</a></li>
- <li><a href="#install" id="t-install">Install MAT</a></li>
-</ul></aside>
 </div>
+<div class="wnav"><div><button class="btn alt" id="w-back" type="button">Back</button></div><div class="wnav-r"><span class="meta" id="w-hint"></span><button class="btn" id="w-next" type="button">Get started</button></div></div>
+<footer>MAT web installer. Runs locally and talks only to AWS with your credentials. Your settings are remembered in this browser.</footer>
+</main>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -421,14 +428,39 @@ function render(){
  $("btn-check").disabled=!st.connected;
  $("check-note").textContent=!st.connected?"Connect first.":st.checks?(st.ready?"All clear.":"Fix the items marked in red, then run the checks again."):"Runs in a few seconds.";
  const can=!!st.connected&&ok&&st.ready&&!st.running;
- $("btn-install").disabled=!can;
- $("install-note").textContent=!st.connected?"Connect to AWS first.":!ok?"Fix the settings in step 2 first.":!st.checks?"Run the account checks first.":!st.ready?"The account checks found a problem.":"About 40 minutes. You can leave this page open and come back.";
  $("em2").textContent=S.AdminEmail||"your admin email";
- const done={connect:!!st.connected,configure:ok,check:!!(st.checks&&st.ready),install:st.lastState==="done"};
- Object.entries(done).forEach(([k,d])=>{$("s-"+k).classList.toggle("done",d);$("m-"+k).classList.toggle("done",d)});
+ wizUI(ok,can);
  save();
 }
 
+const SCREENS=["welcome","connect","configure","check","review","install","finish"];
+st.step=0;
+function go(n,focus=true){
+ st.step=n;
+ SCREENS.forEach((id,i)=>{$(id).hidden=i!==n});
+ if(n===3&&st.connected&&!st.checks)runChecks();
+ render();
+ if(focus){const h=$(SCREENS[n]).querySelector("h1,h2");h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})}
+}
+function wizUI(ok,can){
+ const n=st.step;
+ [...$("stepper").children].forEach((li,i)=>{li.className=i<n?"done":i===n?"here":"";li.querySelector(".dot").textContent=i<n?"✓":String(i+1);if(i===n)li.setAttribute("aria-current","step");else li.removeAttribute("aria-current")});
+ $("sbar").style.width=Math.round(n/6*100)+"%";
+ $("w-back").hidden=n===0||n>=5;
+ const done=st.lastState==="done";
+ const cfg=[
+  ["Get started",false,"Takes about a minute to fill in."],
+  ["Next",!st.connected,st.connected?"":"Connect to carry on."],
+  ["Next",!ok,ok?"":(String(S.AdminEmail||"").trim()?"Fix the fields marked in red.":"Enter your admin email to carry on.")],
+  ["Next",!(st.checks&&st.ready),!st.checks?"Checking your account…":st.ready?"All clear.":"Fix the items marked in red to carry on."],
+  ["Install MAT",!can,can?"Nothing has changed in your account yet.":"Something earlier needs attention first."],
+  ["See your MAT",!done,done?"":st.lastState==="failed"?"":"You can close this page. The install keeps going."],
+  ["",true,""]][n];
+ const nb=$("w-next");
+ if(!nb.querySelector(".spin")){nb.textContent=cfg[0];nb.disabled=cfg[1]}
+ nb.hidden=n===6||(n===5&&!done);
+ $("w-hint").textContent=cfg[2];
+}
 function renderChecks(list){
  const sym={ok:"✓",warn:"!",fail:"✕",info:"i",wait:"…"};
  $("checks").innerHTML=list.map(c=>`<li class="${c.state}"><span class="ic ${c.state}" aria-label="${c.state}">${sym[c.state]||""}</span><div><b></b><small></small></div></li>`).join("");
@@ -541,13 +573,13 @@ async function runChecks(){
 }
 
 async function install(){
- const b=$("btn-install");busy(b,true,"Starting");showErr("install-err","");
+ const b=$("w-next");busy(b,true,"Starting");showErr("install-err","");
  try{
   await api("/api/launch",{...target(),params:params(),keepOnFailure:$("keep").checked});
-  st.running=true;toast("Install started");$("steplist").innerHTML="";
+  st.running=true;toast("Install started");$("steplist").innerHTML="";go(5);
   showProgress({state:"running",phase:0,phases:null,startedAt:new Date().toISOString()});
   poll();
- }catch(e){showErr("install-err",e.message);if(e.data&&e.data.checks){st.checks=e.data.checks;st.ready=false;renderChecks(e.data.checks)}}
+ }catch(e){showErr("install-err",e.message);if(e.data&&e.data.checks){st.checks=e.data.checks;st.ready=false;renderChecks(e.data.checks);go(3)}}
  busy(b,false);render();
 }
 
@@ -615,19 +647,19 @@ function renderSteps(s){
 }
 function showProgress(s){
  lastStatus=s;
- $("pre").hidden=true;$("prog").hidden=false;
+ if(st.step<5)go(5,false);
  if(!$("steplist").children.length)resetLogs();
  st.lastState=s.state;st.running=s.state==="running"||s.state==="deleting";
  if(s.setup&&s.setup.length>setupSeen){addLines("server",s.setup.slice(setupSeen));setupSeen=s.setup.length}
  const i=s.state==="done"?STEPS.length-1:curIndex();
  const tot=WEIGHT.reduce((a,b)=>a+b,0),pct=s.state==="done"?100:Math.min(97,Math.round(WEIGHT.slice(0,i).reduce((a,b)=>a+b,0)/tot*100+2));
  $("prog-bar").style.width=pct+"%";
- $("prog-head").textContent=s.state==="done"?"MAT is installed. 🎉":s.state==="failed"?"The install stopped. The step marked in red has the details.":s.state==="deleting"?"Removing the temporary build server…":"Installing MAT. This takes about 40 minutes; you can leave this page open.";
+ $("prog-head").textContent=s.state==="done"?"Every step finished. Choose See your MAT to sign in.":s.state==="failed"?"The install stopped. The step marked in red has the details.":s.state==="deleting"?"Removing the temporary build server…":"Installing MAT. This takes about 40 minutes; you can leave this page open.";
  const probs=[s.builder,...(s.problems||[])].filter(Boolean);
  showErr("prog-err",s.state==="failed"?(probs.join("\n")||"The log of the step marked in red shows what went wrong. Choose Save full log to keep a copy."):"");
- $("done").hidden=s.state!=="done";
  if(s.matUrl){$("mat-url").href=s.matUrl;$("mat-url-text").textContent=s.matUrl}
- $("btn-remove").hidden=!(s.state==="done"||s.state==="failed");
+ $("btn-remove").hidden=s.state!=="failed";
+ $("h-install").textContent=s.state==="done"?"MAT is installed":s.state==="failed"?"The install stopped":"Installing MAT";
  $("btn-again").hidden=s.exists!==false;
  if(s.needDecision&&(s.needDecision.kind==="server"||s.needDecision.settled)){showDecision(s.needDecision);$("prog-err").hidden=true;$("btn-remove").hidden=true;$("prog-head").textContent="The install needs your answer to carry on."}
  else if(!decBusy)hideDecision();
@@ -684,7 +716,7 @@ function poll(){
  clearTimeout(st.timer);clearTimeout(st.ltimer);
  const tick=async()=>{
   try{const s=await api("/api/status",target());
-   if(!s.exists){st.running=false;st.lastState=null;$("prog-head").textContent="The temporary build server has been removed.";$("btn-remove").hidden=true;$("btn-again").hidden=false;$("prog-meta").textContent="";render();return}
+   if(!s.exists){const was=st.lastState;st.running=false;st.lastState=was==="done"?"done":null;$("prog-head").textContent="The temporary build server has been removed.";$("btn-remove").hidden=true;$("btn-again").hidden=false;$("prog-meta").textContent="";$("tidy-note").textContent="Build server removed. MAT keeps running.";$("btn-tidy").hidden=true;render();return}
    showProgress(s)}catch(e){$("prog-meta").textContent="Could not reach AWS just now: "+e.message+" Trying again."}
   if(st.running||(lastStatus&&lastStatus.needDecision&&!lastStatus.needDecision.settled))st.timer=setTimeout(tick,st.running?15000:5000);
  };
@@ -700,7 +732,10 @@ FIELDS_INIT:{
  $("region").addEventListener("change",()=>{S.region=$("region").value;st.checks=null;$("checks").innerHTML="";if(st.connected)connect();render()});
  $("btn-connect").addEventListener("click",connect);
  $("btn-check").addEventListener("click",runChecks);
- $("btn-install").addEventListener("click",install);
+ $("w-next").addEventListener("click",()=>{const n=st.step;if(n===4)install();else if(n<6)go(n+1)});
+ $("w-back").addEventListener("click",()=>{if(st.step>0)go(st.step-1)});
+ document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go)));
+ $("btn-tidy").addEventListener("click",async()=>{const b=$("btn-tidy");busy(b,true,"Removing");try{await api("/api/remove-builder",target());$("tidy-note").textContent="Removing the build server. This takes a few minutes. MAT keeps running.";poll()}catch(e){$("tidy-note").textContent=e.message;busy(b,false)}});
  $("btn-remove").addEventListener("click",async()=>{const b=$("btn-remove");busy(b,true,"Removing");try{await api("/api/remove-builder",target());st.running=true;toast("Removing the build server. MAT keeps running.");poll()}catch(e){showErr("prog-err",e.message)}busy(b,false)});
  $("dec-use").addEventListener("click",()=>{if(decChoice)sendDecision(decChoice)});
  $("dec-cancel").addEventListener("click",()=>sendDecision("cancel"));
@@ -708,16 +743,13 @@ FIELDS_INIT:{
   const out=STEPS.map(([k,n])=>"===== "+n+" =====\n"+$("log-"+k).textContent).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/plain"}));a.download="mat-install-log.txt";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
  $("btn-expand").addEventListener("click",()=>{const open=$("btn-expand").textContent.startsWith("Open");STEPS.forEach(([k])=>{userToggled[k]=true;$("d-"+k).open=open});$("btn-expand").textContent=open?"Close all steps":"Open all steps"});
- $("btn-again").addEventListener("click",()=>{$("steplist").innerHTML="";lastStatus=null;$("prog").hidden=true;$("pre").hidden=false;st.checks=null;st.lastState=null;runChecks()});
+ $("btn-again").addEventListener("click",()=>{$("steplist").innerHTML="";lastStatus=null;st.checks=null;st.lastState=null;$("checks").innerHTML="";go(3)});
 }
 {const th=$("theme");let cur="auto";try{cur=localStorage.getItem("starlight-theme")||"auto"}catch(e){}
  const apply=v=>{if(v==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",v)};
  th.value=cur;apply(cur);th.addEventListener("change",()=>{apply(th.value);try{localStorage.setItem("starlight-theme",th.value)}catch(e){}})}
 if(!TOKEN){showErr("connect-err","Open this page from the link the installer printed in your terminal.")}
 loadProfiles();
-const secs=["connect","configure","check","install"].map(id=>$(id));
-const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)secs.forEach(x=>{$("s-"+x.id).classList.toggle("here",x===en.target);$("t-"+x.id).classList.toggle("here",x===en.target)})})},{rootMargin:"-30% 0px -60% 0px"});
-secs.forEach(x=>io.observe(x));
 }
 </script>
 </body>
