@@ -28,6 +28,14 @@ Confirm each item before you start:
 
 ## Step 1: Deploying MAT from an EC2 instance
 
+:::tip[Prefer a guided install?]
+The [web installer](https://github.com/awslabs/migrations-acceleration-toolkit/tree/main/installer) runs on your own computer with your AWS credentials and does every step on this page for you. It checks your account, starts a temporary build server, runs `deploy.sh` with your answers, shows live logs for each step, and gives you the MAT address when it is done. You need Node.js 20 or later.
+
+```shell
+cd installer && npm ci && npm start
+```
+:::
+
 We recommend deploying from an EC2 instance. Deploying from your computer needs an ARM or AWS Graviton Mac or Linux machine with at least 64 GB of RAM, so EC2 is the simpler path for most people. 
 
 :::note

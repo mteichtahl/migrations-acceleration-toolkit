@@ -1,0 +1,33 @@
+{
+  "name": "mat-web-installer",
+  "version": "0.3.1",
+  "description": "Local web installer for the Migrations Acceleration Toolkit (MAT). Runs on your computer, uses your own AWS credentials, and deploys MAT into your account.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "mat-web-installer": "bin/mat-web-installer.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "public",
+    "template"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/mat-web-installer.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock": "3.1176.0",
+    "@aws-sdk/client-cloudformation": "3.1176.0",
+    "@aws-sdk/client-cloudwatch-logs": "3.1176.0",
+    "@aws-sdk/client-ec2": "3.1176.0",
+    "@aws-sdk/client-service-quotas": "3.1176.0",
+    "@aws-sdk/client-ssm": "3.1176.0",
+    "@aws-sdk/client-sts": "3.1176.0",
+    "@smithy/shared-ini-file-loader": "^4.0.0"
+  }
+}

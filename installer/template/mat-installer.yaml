@@ -1,0 +1,276 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: MAT web installer. A temporary builder that deploys the Migrations Acceleration Toolkit and reports when it is ready. Delete this stack afterwards; MAT stays in its own stack. Launched by the MAT web installer.
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Required }
+        Parameters: [AdminEmail, BedrockModel]
+      - Label: { default: MAT server }
+        Parameters: [InstanceClass, InstanceSize, DataStorage, EbsVolumeSize, ChatAgent]
+      - Label: { default: Custom domain (optional) }
+        Parameters: [HostedZoneId, HostedZoneName, DomainName, UserPoolId, UserPoolDomain]
+Parameters:
+  AdminEmail:
+    Type: String
+    Description: 'Admin user email. Sign-in details are sent here.'
+    AllowedPattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+  BedrockModel:
+    Type: String
+    Description: 'Bedrock model or inference profile id'
+    Default: 'global.anthropic.claude-sonnet-5-5'
+    AllowedPattern: '^[A-Za-z0-9._:/-]+$'
+  InstanceClass:
+    Type: String
+    Description: 'MAT server instance class'
+    Default: 't4g'
+    AllowedValues: [t4g, m7g]
+  InstanceSize:
+    Type: String
+    Description: 'MAT server instance size (t4g goes up to 2xlarge)'
+    Default: 'large'
+    AllowedValues: [large, xlarge, 2xlarge, 4xlarge, 8xlarge, 12xlarge, 16xlarge]
+  DataStorage:
+    Type: String
+    Description: 'Storage for /data'
+    Default: 'ebs'
+    AllowedValues: [ebs, efs]
+  EbsVolumeSize:
+    Type: String
+    Description: 'EBS volume size in GB, used when DataStorage is ebs'
+    Default: '100'
+    AllowedPattern: '^[0-9]+$'
+  ChatAgent:
+    Type: String
+    Description: 'Chat agent'
+    Default: 'strands'
+    AllowedValues: [strands, kiro]
+  HostedZoneId:
+    Type: String
+    Description: 'Optional Route 53 hosted zone id'
+    Default: ''
+    AllowedPattern: '^[A-Za-z0-9]*$'
+  HostedZoneName:
+    Type: String
+    Description: 'Optional hosted zone name'
+    Default: ''
+    AllowedPattern: '^[A-Za-z0-9.-]*$'
+  DomainName:
+    Type: String
+    Description: 'Optional domain name for MAT'
+    Default: ''
+    AllowedPattern: '^[A-Za-z0-9.-]*$'
+  UserPoolId:
+    Type: String
+    Description: 'Optional existing Cognito user pool id'
+    Default: ''
+    AllowedPattern: '^[A-Za-z0-9_-]*$'
+  UserPoolDomain:
+    Type: String
+    Description: 'Optional existing Cognito user pool domain'
+    Default: ''
+    AllowedPattern: '^[A-Za-z0-9.-]*$'
+  BuilderInstanceType:
+    Type: String
+    Description: Instance type for the temporary build server (ARM64 Graviton, 8 GiB or more)
+    Default: t4g.large
+    AllowedPattern: '^[a-z0-9]+g[a-z0-9]*\.[a-z0-9]+$'
+  BuilderAz:
+    Type: String
+    Description: Availability Zone for the build server. Leave blank for the first zone in the Region.
+    Default: ''
+    AllowedPattern: '^([a-z]{2}(-[a-z]+)+-\d[a-z])?$'
+  BuilderImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+Conditions:
+  HasBuilderAz: !Not [!Equals [!Ref BuilderAz, '']]
+Resources:
+  BuilderVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.250.0.0/24
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags: [{ Key: Name, Value: mat-installer }]
+  BuilderIgw:
+    Type: AWS::EC2::InternetGateway
+  BuilderIgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref BuilderVpc, InternetGatewayId: !Ref BuilderIgw }
+  BuilderSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref BuilderVpc
+      CidrBlock: 10.250.0.0/24
+      AvailabilityZone: !If [HasBuilderAz, !Ref BuilderAz, !Select [0, !GetAZs '']]
+      MapPublicIpOnLaunch: true
+  BuilderRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref BuilderVpc }
+  BuilderDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: BuilderIgwAttach
+    Properties: { RouteTableId: !Ref BuilderRoutes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref BuilderIgw }
+  BuilderSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref BuilderSubnet, RouteTableId: !Ref BuilderRoutes }
+  BuilderSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MAT installer builder, outbound only
+      VpcId: !Ref BuilderVpc
+  BuilderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess
+  BuilderProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref BuilderRole]
+  MatReadyHandle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+  Builder:
+    Type: AWS::EC2::Instance
+    DependsOn: [BuilderDefaultRoute, BuilderSubnetRoutes]
+    Properties:
+      InstanceType: !Ref BuilderInstanceType
+      ImageId: !Ref BuilderImageId
+      IamInstanceProfile: !Ref BuilderProfile
+      SubnetId: !Ref BuilderSubnet
+      SecurityGroupIds: [!Ref BuilderSg]
+      MetadataOptions: { HttpTokens: required }
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 200, VolumeType: gp3, Encrypted: true }
+      Tags: [{ Key: Name, Value: mat-installer }]
+      UserData:
+        Fn::Base64: !Join
+          - ''
+          - - !Sub |
+                #!/bin/bash
+                export EMAIL='${AdminEmail}' MODEL='${BedrockModel}' ICLASS='${InstanceClass}' ISIZE='${InstanceSize}' STORAGE='${DataStorage}' EBS_GB='${EbsVolumeSize}' AGENT='${ChatAgent}' HZ_ID='${HostedZoneId}' HZ_NAME='${HostedZoneName}' DOMAIN='${DomainName}' POOL_ID='${UserPoolId}' POOL_DOMAIN='${UserPoolDomain}' AWS_REGION='${AWS::Region}' AWS_DEFAULT_REGION='${AWS::Region}' WAIT_URL='${MatReadyHandle}'
+            - |
+              set -eo pipefail
+              export HOME=${HOME:-/root}
+              LOG=/var/log/mat-install.log
+              exec > >(tee -a "$LOG") 2>&1
+              signal(){ [ -n "$WAIT_URL" ] || return 0; curl -s -X PUT -H 'Content-Type:' --data-binary "{\"Status\":\"$1\",\"Reason\":\"$2\",\"UniqueId\":\"mat\",\"Data\":\"$3\"}" "$WAIT_URL" || true; }
+              # step <key> <text>: marks the start of an install step in the log, for the installer page
+              step(){
+                echo "@@MAT-STEP $1@@ $2"
+                [ -n "$WAIT_URL" ] && aws ssm put-parameter --name /mat-installer/status --type String --overwrite --value "$1|$2" >/dev/null 2>&1 || true
+              }
+              fail(){
+                trap - ERR
+                TAIL=$(tail -n 4 "$LOG" 2>/dev/null | tr -cd 'A-Za-z0-9 ._:/=()-' | tail -c 300)
+                step failed "FAILED: $1"
+                signal FAILURE "MAT install failed at $1. Last log lines: $TAIL" ""
+                exit 1
+              }
+              arm(){ trap 'fail "line $LINENO"' ERR; }
+              arm
+              [ "$(id -u)" = 0 ] || { echo "Please run as root: sudo -i, then paste again."; exit 1; }
+
+              step tools "Installing build tools"
+              if [ -n "$WAIT_URL" ]; then
+                # Stream this log to CloudWatch Logs so the installer page can show it live.
+                dnf install -y amazon-cloudwatch-agent || echo "Could not install the log agent."
+                cat > /opt/aws/amazon-cloudwatch-agent/etc/mat-install.json <<'CWEOF'
+              {"agent":{"run_as_user":"root"},"logs":{"force_flush_interval":5,"logs_collected":{"files":{"collect_list":[{"file_path":"/var/log/mat-install.log","log_group_name":"/mat-installer/builder","log_stream_name":"{instance_id}","retention_in_days":14}]}}}}
+              CWEOF
+                /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/mat-install.json || echo "Live log streaming is unavailable; the install continues."
+              fi
+              dnf install -y docker git jq openssl tar gzip findutils
+              systemctl enable --now docker
+              if ! swapon --show | grep -q /swapfile; then
+                fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+              fi
+
+              step node "Installing Node.js 22, pnpm and AWS CDK"
+              export NVM_DIR="$HOME/.nvm"
+              [ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+              set +e; trap - ERR
+              . "$NVM_DIR/nvm.sh"; nvm install 22; nvm use 22
+              set -e; arm
+              node --version
+              npm install -g pnpm@10.22.0 aws-cdk
+              aws --version
+
+              step download "Downloading MAT"
+              cd "$HOME"
+              [ -d mat/.git ] || git clone --depth 1 https://github.com/awslabs/migrations-acceleration-toolkit.git mat
+              cd mat
+
+              ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+              step prepare "Preparing account $ACCOUNT in $AWS_REGION"
+              cdk bootstrap "aws://$ACCOUNT/$AWS_REGION"
+
+              step build "Building MAT"
+              CAPACITY_RE='InsufficientInstanceCapacity|do not have sufficient .*capacity|Insufficient capacity'
+              BUILD_ANSWER=""
+              for ATTEMPT in 1 2 3 4; do
+                ANS=("$HZ_ID" "$HZ_NAME")
+                if [ -n "$HZ_ID" ] && [ -n "$HZ_NAME" ]; then ANS+=("$DOMAIN" "$POOL_ID" "$POOL_DOMAIN"); fi
+                ANS+=("$ICLASS" "$ISIZE" "$STORAGE")
+                if [ "$STORAGE" = "ebs" ]; then ANS+=("$EBS_GB"); fi
+                ANS+=("$AGENT" "$MODEL" "$EMAIL" "y" "$BUILD_ANSWER" "n")
+                trap - ERR
+                printf '%s\n' "${ANS[@]}" | bash ./deploy.sh 2>&1 | tee /tmp/mat-deploy.out | while IFS= read -r line; do
+                  case "$line" in "Start deploying"*) step deploy "Deploying MAT to your account";; esac
+                  printf '%s\n' "$line"
+                done || true
+              
+                URL=$(aws cloudformation describe-stacks --stack-name mat --query "Stacks[0].Outputs[?starts_with(OutputKey,'maturl')].OutputValue" --output text 2>/dev/null || true)
+                if [ -n "$URL" ] && [ "$URL" != "None" ]; then
+                  step done "DONE. Open MAT at $URL"
+                  signal SUCCESS "MAT is ready" "$URL"
+                  exit 0
+                fi
+              
+                # No EC2 capacity for the MAT server's instance type: ask the person (through
+                # the installer page) which type to use instead, then deploy again without rebuilding.
+                if [ -n "$WAIT_URL" ] && grep -qiE "$CAPACITY_RE" /tmp/mat-deploy.out; then
+                  aws ssm delete-parameter --name /mat-installer/decision >/dev/null 2>&1 || true
+                  step capacity "$ICLASS.$ISIZE"
+                  echo "AWS has no capacity for $ICLASS.$ISIZE right now. Waiting for you to choose another instance type in the installer."
+                  DECISION=""
+                  for i in $(seq 1 360); do
+                    DECISION=$(aws ssm get-parameter --name /mat-installer/decision --query Parameter.Value --output text 2>/dev/null || true)
+                    [ -n "$DECISION" ] && break
+                    sleep 10
+                  done
+                  case "$DECISION" in
+                    use:t4g.*|use:m7g.*)
+                      ICLASS="${DECISION#use:}"; ISIZE="${ICLASS#*.}"; ICLASS="${ICLASS%%.*}"
+                      BUILD_ANSWER="s"
+                      step deploy "Deploying MAT with $ICLASS.$ISIZE"
+                      continue;;
+                    *)
+                      fail "no capacity for $ICLASS.$ISIZE";;
+                  esac
+                fi
+                fail "deploy.sh"
+              done
+              fail "deploy.sh"
+
+  MatReady:
+    Type: AWS::CloudFormation::WaitCondition
+    DependsOn: Builder
+    Properties:
+      Handle: !Ref MatReadyHandle
+      Timeout: '14400'
+      Count: 1
+Outputs:
+  MatUrl:
+    Description: MAT web address
+    Value: !Select [3, !Split ['"', !GetAtt MatReady.Data]]
+  BuilderInstanceId:
+    Value: !Ref Builder

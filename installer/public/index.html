@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAT web installer</title>
+<style>
+
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+:root{color-scheme:light dark;
+--accent:light-dark(oklch(.48 .28 290),oklch(.56 .28 290));--accent-low:light-dark(oklch(.93 .05 290),oklch(.18 .1 290));--accent-high:light-dark(oklch(.36 .22 290),oklch(.85 .1 290));--text-accent:light-dark(oklch(.42 .26 290),oklch(.66 .22 290));
+--white:light-dark(#17181c,#fff);--g1:light-dark(#24272f,#eceef2);--g2:light-dark(#353841,#c0c2c7);--g3:light-dark(#545861,#888b96);--g4:light-dark(#888b96,#545861);--g5:light-dark(#c0c2c7,#353841);--g6:light-dark(#eceef2,#24272f);--g7:light-dark(#f5f6f8,#17181c);--black:light-dark(#fff,#17181c);
+--hair:light-dark(#eceef2,#353841);--nav:light-dark(#f5f6f8,#24272f);--side:light-dark(#fff,#24272f);
+--blue:light-dark(hsl(234 80% 30%),hsl(234 100% 87%));--blue-low:light-dark(hsl(234 88% 90%),hsl(234 54% 20%));--blue-b:light-dark(hsl(234 90% 60%),hsl(234 100% 60%));
+--orange:light-dark(hsl(41 80% 25%),hsl(41 100% 87%));--orange-low:light-dark(hsl(41 90% 88%),hsl(41 39% 22%));--orange-b:light-dark(hsl(41 90% 60%),hsl(41 82% 63%));
+--red:light-dark(hsl(351 80% 40%),hsl(351 100% 75%));
+--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+--copy-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2' ry='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");
+--done-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E")}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:5rem}
+body{margin:0;background:var(--black);color:var(--g2);font:16px/1.75 var(--sans);overflow-x:clip}
+a{color:var(--text-accent)}
+code,pre{font-family:var(--mono);font-variant-ligatures:none}
+p code,li code,.lead code{font-size:.875em;background:var(--g6);border:1px solid var(--g5);border-radius:.25rem;padding:.1em .35em;color:var(--white)}
+header.nav{position:sticky;top:0;z-index:5;height:4rem;display:flex;align-items:center;gap:1rem;padding:0 max(1.5rem,env(safe-area-inset-left));background:var(--nav);border-bottom:1px solid var(--hair)}
+.site-title{font-family:var(--mono);font-weight:500;font-size:1.05rem;color:var(--white);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .spacer{flex:1}
+.nav .gh{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--g3)}
+.nav .gh:hover{color:var(--white)}
+.nav .gh svg{width:22px;height:22px}
+.nav .docs{font-size:.875rem;color:var(--g2);text-decoration:none;border:1px solid var(--g5);border-radius:999px;padding:.35rem .9rem;white-space:nowrap}
+@media(max-width:520px){.nav .docs{display:none}}
+.nav .docs,.nav .gh{flex:none}
+.nav .docs:hover{border-color:var(--accent);color:var(--white)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr)}
+aside.side{display:none}
+@media(min-width:50rem){.layout{grid-template-columns:18.75rem minmax(0,1fr)}aside.side{display:block;position:sticky;top:4rem;height:calc(100vh - 4rem);overflow:auto;border-right:1px solid var(--hair);background:var(--side);padding:1rem 1rem 2rem}}
+.side h2{font-size:1rem;font-weight:600;color:var(--white);margin:.5rem .5rem .25rem;line-height:1.5}
+.side ul{list-style:none;margin:0 0 1.25rem;padding:0}
+.side li a{display:block;padding:.3rem .5rem;border-radius:.25rem;color:var(--g2);text-decoration:none;font-size:.875rem;line-height:1.4}
+.side li a:hover{color:var(--white)}
+.side li a.done::after{content:" ✓";color:var(--text-accent)}
+.side li a.here{background:var(--accent);color:#fff;font-weight:600}
+main{padding:2rem max(1.5rem,4vw) 4rem;max-width:calc(48rem + 8vw)}
+.mob-steps{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.5rem}
+.mob-steps a{font-size:.875rem;border:1px solid var(--g5);border-radius:999px;padding:.3rem .85rem;color:var(--g2);text-decoration:none}
+.mob-steps a.done{border-color:var(--accent);color:var(--text-accent)}
+@media(min-width:50rem){.mob-steps{display:none}}
+h1{font-size:clamp(2rem,4vw,2.5rem);line-height:1.2;color:var(--white);font-weight:600;margin:0 0 1rem;letter-spacing:-.01em}
+h2{font-size:1.875rem;line-height:1.25;color:var(--white);font-weight:600;margin:0 0 .75rem}
+h3{font-size:1.25rem;color:var(--white);font-weight:600;margin:2rem 0 .5rem;line-height:1.3}
+.intro{font-size:1.125rem;color:var(--g2);margin:0 0 1.5rem;max-width:42rem}
+section{padding-top:2.5rem;margin-top:2.5rem;border-top:1px solid var(--hair)}
+.lead{color:var(--g2);max-width:44rem;margin:0 0 1.25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem 1.25rem}
+.checks label{display:flex;gap:.75rem;align-items:flex-start;padding:1rem 1.1rem;border:1px solid var(--g5);border-radius:.5rem;background:var(--black);cursor:pointer;transition:border-color .15s}
+.checks label:hover,.checks label:has(input:checked){border-color:var(--accent)}
+.checks label:has(input:checked){background:var(--accent-low)}
+.checks input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:var(--accent)}
+.checks b{display:block;color:var(--white);font-weight:600;line-height:1.35;margin-bottom:.25rem}
+.checks small{display:block;color:var(--g3);font-size:.875rem;line-height:1.55}
+.f label{display:block;font-weight:600;font-size:.875rem;color:var(--white);margin-bottom:.3rem}
+.f small{display:block;color:var(--g3);font-size:.8125rem;line-height:1.5;margin-top:.35rem}
+input[type=text],input[type=email],input[type=number],select{width:100%;font:16px/1.3 var(--sans);padding:.6rem .75rem;min-height:44px;border:1px solid var(--g5);border-radius:.4rem;background:var(--g7);color:var(--white)}
+input::placeholder{color:var(--g4)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.f.bad input{border-color:var(--red)}
+.f .err{color:var(--red);font-size:.8125rem;display:none}
+.f.bad .err{display:block}
+details.adv{margin-top:1.5rem;border:1px solid var(--g5);border-radius:.5rem;padding:0 1.1rem}
+details.adv[open]{padding-bottom:1.1rem}
+details.adv summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:.5rem;color:var(--text-accent);list-style:none;font-size:.9375rem}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:"";width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.adv[open] summary::before{transform:rotate(45deg)}
+details.adv h3{font-size:1rem;margin-top:1.25rem}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--g5);margin-top:.5rem}
+.tabs button{font:600 .9375rem/1.4 var(--sans);padding:.6rem 1.1rem;min-height:44px;background:none;color:var(--g3);border:0;border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer}
+.tabs button:hover{color:var(--white)}
+.tabs button[aria-selected=true]{color:var(--white);border-bottom-color:var(--accent)}
+.pane{padding-top:1rem}
+.pane[hidden]{display:none}
+ol.how{padding-left:1.4rem;max-width:44rem;margin:.5rem 0 1rem}
+ol.how li{margin-bottom:.4rem}
+ol.how li::marker{color:var(--text-accent);font-weight:600}
+.code{margin:1rem 0 1.5rem;border:1px solid var(--g5);border-radius:.5rem;overflow:hidden;background:var(--g7)}
+.code .bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--g6);border-bottom:1px solid var(--g5);color:var(--g2);padding:.3rem .4rem .3rem .9rem;font-size:.8125rem;font-family:var(--mono)}
+.code button{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;padding:0}
+.code button::before{content:"";width:1.9rem;height:1.9rem;border-radius:999px;border:1px solid var(--g5);background:var(--black);position:absolute}
+.code button{position:relative}
+.code button::after{content:"";position:relative;width:.9rem;height:.9rem;background:var(--g3);-webkit-mask:var(--copy-icon) center/contain no-repeat;mask:var(--copy-icon) center/contain no-repeat}
+.code button:hover::before{border-color:var(--accent)}
+.code button:hover::after{background:var(--white)}
+.code button.ok::before{border-color:var(--accent)}
+.code button.ok::after{background:var(--text-accent);-webkit-mask-image:var(--done-icon);mask-image:var(--done-icon)}
+.code pre{margin:0;color:var(--white);padding:.9rem 1rem;max-height:600px;overflow:auto;font-size:.8125rem;line-height:1.65;white-space:pre}
+.aside{border-left:4px solid var(--blue-b);background:var(--blue-low);color:var(--g1);padding:.9rem 1rem;margin:1.25rem 0;max-width:46rem}
+.aside p{margin:.25rem 0 0}
+.aside .t{display:flex;align-items:center;gap:.5rem;font-weight:600;color:var(--blue)}
+.aside .t svg{width:1.1rem;height:1.1rem}
+.aside.caution{border-color:var(--orange-b);background:var(--orange-low)}
+.aside.caution .t{color:var(--orange)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:0;border:1px solid var(--g5);border-radius:.5rem;overflow:hidden;margin:.75rem 0 1.25rem}
+.sum div{padding:.7rem 1rem;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.sum dt{font-size:.8125rem;color:var(--g3)}
+.sum dd{margin:0;font-weight:600;color:var(--white);overflow-wrap:anywhere;font-size:.9375rem}
+.timeline{display:grid;gap:.5rem;margin:.75rem 0 1.25rem;max-width:44rem}
+.timeline div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:.75rem;align-items:center;font-size:.875rem}
+.timeline i{display:block;height:.6rem;border-radius:999px;background:var(--accent)}
+.go{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0 1rem}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:.55rem 1.25rem;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:600 1rem/1.2 var(--sans);text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--accent-high);border-color:var(--accent-high)}
+.btn.alt{background:transparent;color:var(--text-accent)}
+.btn.alt:hover{background:var(--accent-low)}
+.btn[hidden]{display:none}
+.blocked{color:var(--red);font-weight:600}
+footer{margin-top:3rem;padding-top:1.25rem;border-top:1px solid var(--hair);color:var(--g3);font-size:.875rem}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--white);color:var(--black);padding:.6rem 1.1rem;border-radius:999px;font-size:.875rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast,.checks label,details.adv summary::before{transition:none}}
+
+.acct{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;border:1px solid var(--accent);background:var(--accent-low);border-radius:.5rem;padding:.8rem 1rem;margin:1rem 0;color:var(--white)}
+.acct span{font-size:.875rem;color:var(--g2)}
+.acct b{overflow-wrap:anywhere}
+.msg{border-left:4px solid var(--red);background:var(--g6);padding:.7rem 1rem;margin:1rem 0;color:var(--white);max-width:46rem}
+.msg[hidden],.acct[hidden],[hidden]{display:none!important}
+ul.checks2{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem;max-width:52rem}
+ul.checks2 li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.6rem;padding:.7rem 1rem;border:1px solid var(--g5);border-radius:.5rem}
+ul.checks2 li b{color:var(--white);display:block;line-height:1.4}
+.fix{margin-top:.75rem;padding:.9rem 1rem;border:1px solid var(--accent);border-radius:.5rem;background:var(--accent-low)}
+.fix p{margin:0 0 .6rem;color:var(--white);line-height:1.55}
+.fix p.q{font-weight:600}
+.fix ul{margin:0 0 .75rem;padding-left:1.2rem;color:var(--g2);line-height:1.55;list-style:disc}
+ul.checks2 .fix li{display:list-item;border:0;border-radius:0;padding:0;margin:0 0 .2rem}
+.fix .row{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
+.fix .err2{color:var(--red);margin-top:.5rem}
+ul.checks2 li small{color:var(--g3);font-size:.875rem;line-height:1.5;display:block}
+.ic{width:1.4rem;height:1.4rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font:700 .8rem/1 var(--sans);color:#fff;margin-top:.1rem}
+.ic.ok{background:hsl(145 60% 36%)}.ic.warn{background:hsl(41 90% 45%)}.ic.fail{background:hsl(351 75% 48%)}.ic.info{background:var(--accent)}.ic.wait{background:var(--g4)}
+li.fail{border-color:hsl(351 75% 48%)}
+.phases{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.35rem;max-width:44rem}
+.phases li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.6rem;align-items:center;color:var(--g3)}
+.phases li.now{color:var(--white);font-weight:600}
+.phases li.done{color:var(--g2)}
+.phases li .ic{background:var(--g5)}
+.phases li.done .ic{background:hsl(145 60% 36%)}
+.phases li.now .ic{background:var(--accent)}
+.bar{height:.6rem;border-radius:999px;background:var(--g6);overflow:hidden;max-width:44rem;margin:.75rem 0}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .6s}
+.meta{color:var(--g3);font-size:.875rem}
+.big{font-size:1.125rem;padding:.75rem 1.6rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:1rem 0}
+label.inline{display:flex;gap:.5rem;align-items:center;font-size:.9375rem;min-height:44px;cursor:pointer}
+label.inline input{width:18px;height:18px;accent-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.spin{display:inline-block;width:1rem;height:1rem;border:2px solid currentColor;border-right-color:transparent;border-radius:999px;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:.4rem}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.bar i{transition:none}}
+.mono{font-family:var(--mono);font-size:.875rem}
+
+/* Starlight-matching chrome */
+header.nav{background:var(--nav);border-bottom:1px solid var(--hair);gap:1.5rem}
+.site-title{font-size:clamp(1.15rem,2.2vw,1.65rem);color:var(--text-accent);font-weight:500;letter-spacing:-.01em}
+.nav .right{display:flex;align-items:center;gap:.5rem;flex:none}
+.nav .gh{color:var(--text-accent)}
+.nav .gh:hover{color:var(--accent-high)}
+.nav .sep{width:1px;height:2rem;background:var(--hair)}
+.theme{display:flex;align-items:center;gap:.35rem;color:var(--g2);font-size:.875rem}
+.theme select{appearance:none;background:transparent;border:0;color:var(--g2);font:inherit;padding:.5rem 1.4rem .5rem .2rem;min-height:44px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888b96' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .2rem center;background-size:1rem;width:auto;border-radius:0}
+.theme svg{width:1rem;height:1rem}
+@media(max-width:520px){.theme span.lbl{display:none}}
+aside.side{background:var(--side)}
+@media(min-width:50rem){aside.side{padding:1rem 1rem 2rem 1.5rem}}
+.side details{margin-bottom:.4rem}
+.side summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:.875rem;font-weight:600;color:var(--white);padding:.35rem .5rem .35rem 0;min-height:36px}
+.side summary::-webkit-details-marker{display:none}
+.side summary::after{content:"";width:.45rem;height:.45rem;border-right:2px solid var(--g2);border-bottom:2px solid var(--g2);transform:rotate(-45deg);margin-right:.35rem;transition:transform .15s}
+.side details[open] summary::after{transform:rotate(45deg)}
+.side ul{border-left:1px solid var(--hair);margin:0 0 .5rem .1rem;padding-left:.5rem}
+.side li a{font-size:.875rem;padding:.3rem .5rem}
+.side li a.here{background:var(--text-accent);color:var(--black);font-weight:600}
+.side li a.done::after{color:inherit}
+.page{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:72rem){.page{grid-template-columns:minmax(0,1fr) 18rem}.toc{display:block!important}}
+.toc{display:none;position:sticky;top:4rem;align-self:start;height:calc(100vh - 4rem);border-left:1px solid var(--hair);padding:1rem 1rem}
+.toc h2{font-size:1rem;color:var(--white);margin:.5rem .5rem .5rem;font-weight:600}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:.2rem .5rem;font-size:.8125rem;color:var(--g3);text-decoration:none;line-height:1.5}
+.toc a:hover{color:var(--white)}
+.toc a.here{color:var(--text-accent)}
+main{padding:0;max-width:none}
+.title{padding:1.5rem max(1.5rem,3vw) 1.25rem;border-bottom:1px solid var(--hair)}
+.title h1{font-size:clamp(2rem,4vw,2.625rem);margin:0}
+.body{padding:1.5rem max(1.5rem,3vw) 4rem;max-width:calc(45rem + 6vw)}
+.body section:first-of-type{border-top:0;margin-top:0;padding-top:0}
+@media(prefers-reduced-motion:reduce){.side summary::after{transition:none}}
+.decide{border:2px solid hsl(41 90% 50%);background:light-dark(hsl(41 90% 96%),hsl(41 39% 14%));border-radius:.6rem;padding:1rem 1.25rem;margin:1rem 0;max-width:52rem}
+.decide h3{margin:0 0 .35rem}
+.decide p{margin:0 0 .75rem;color:var(--g1)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}
+.opt{display:grid;gap:.15rem;text-align:left;border:1px solid var(--g5);border-radius:.5rem;padding:.7rem .9rem;background:var(--black);color:var(--g2);font:inherit;cursor:pointer;min-height:44px}
+.opt b{color:var(--white);font:600 1rem/1.3 var(--mono)}
+.opt small{font-size:.8125rem;color:var(--g3)}
+.opt .tag{font-size:.75rem;font-weight:600;color:var(--text-accent)}
+.opt[aria-checked=true]{border-color:var(--accent);background:var(--accent-low);box-shadow:0 0 0 1px var(--accent)}
+.logbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0 .75rem;max-width:52rem}
+.logbar .spacer{flex:1}
+.btn.sm{font-size:.875rem;padding:.35rem .9rem;min-height:40px}
+ol.steplist{list-style:none;padding:0;margin:0 0 1rem;display:grid;gap:.5rem;max-width:52rem}
+ol.steplist details{border:1px solid var(--g5);border-radius:.5rem;background:var(--black);overflow:hidden}
+ol.steplist li.now details{border-color:var(--accent)}
+ol.steplist li.failed details{border-color:hsl(351 75% 48%)}
+ol.steplist summary{list-style:none;display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto 1rem;gap:.7rem;align-items:center;padding:.65rem 1rem;cursor:pointer;min-height:48px}
+ol.steplist summary::-webkit-details-marker{display:none}
+ol.steplist summary::after{content:"";width:.45rem;height:.45rem;border-right:2px solid var(--g3);border-bottom:2px solid var(--g3);transform:rotate(-45deg);transition:transform .15s}
+ol.steplist details[open] summary::after{transform:rotate(45deg)}
+ol.steplist .nm{color:var(--g2);font-weight:600}
+ol.steplist li.now .nm,ol.steplist li.done .nm{color:var(--white)}
+ol.steplist li.pending .nm{color:var(--g3);font-weight:400}
+ol.steplist .tm{font-size:.8125rem;color:var(--g3);white-space:nowrap;text-align:right}
+ol.steplist .ic.pending{background:var(--g5)}
+ol.steplist .ic.done{background:hsl(145 60% 36%)}
+ol.steplist .ic.now{background:var(--accent)}
+ol.steplist .ic.failed{background:hsl(351 75% 48%)}
+pre.log{margin:0;border-top:1px solid var(--g5);background:var(--g7);color:var(--g1);font:12.5px/1.55 var(--mono);padding:.7rem 1rem;max-height:22rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+pre.log:empty::before{content:"No output yet.";color:var(--g3)}
+pre.log .ts{color:var(--g4);user-select:none}
+pre.log .mk{color:var(--text-accent);font-weight:600}
+pre.log .er{color:var(--red)}
+@media(prefers-reduced-motion:reduce){ol.steplist summary::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="nav">
+ <a class="site-title" href="https://awslabs.github.io/migrations-acceleration-toolkit/" target="_blank" rel="noopener">Migrations Acceleration Toolkit</a>
+ <span class="spacer"></span>
+ <div class="right">
+  <a class="docs" href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/" target="_blank" rel="noopener">Quick start docs</a>
+  <a class="gh" href="https://github.com/awslabs/migrations-acceleration-toolkit" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8 0 3.2.9.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1 .9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+  <span class="sep"></span>
+  <label class="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M2 20h20"/></svg><span class="lbl" hidden>Theme</span><select id="theme" aria-label="Theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+ </div>
+</header>
+<div class="layout">
+<aside class="side" aria-label="Installer steps">
+ <details open><summary>Web installer</summary>
+ <ul>
+  <li><a href="#connect" id="s-connect">Connect to AWS</a></li>
+  <li><a href="#configure" id="s-configure">Choose settings</a></li>
+  <li><a href="#check" id="s-check">Check the account</a></li>
+  <li><a href="#install" id="s-install">Install MAT</a></li>
+ </ul></details>
+ <details><summary>Quick start guide</summary>
+ <ul>
+  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/" target="_blank" rel="noopener">Overview</a></li>
+  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/deployment/prerequisites/" target="_blank" rel="noopener">Prerequisites</a></li>
+  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/deployment/deploy-ec2instance/" target="_blank" rel="noopener">Deploy from an EC2 instance</a></li>
+ </ul></details>
+ <details><summary>Using the web UI</summary>
+ <ul>
+  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/#step-2-signing-in-to-the-web-ui" target="_blank" rel="noopener">Signing in</a></li>
+  <li><a href="https://awslabs.github.io/migrations-acceleration-toolkit/quick-start/#step-3-creating-a-migration" target="_blank" rel="noopener">Creating a migration</a></li>
+ </ul></details>
+</aside>
+<div class="page">
+<main>
+ <div class="title"><h1>Web installer</h1></div>
+ <div class="body">
+ <p class="intro">Deploy MAT into your AWS account from this page. It runs on your computer and uses the AWS sign-in you already have, so nothing leaves your machine except calls to AWS.</p>
+ <div class="aside"><span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Note</span><p>For SSO, run <code>aws sso login --profile &lt;name&gt;</code> in a terminal before you choose Connect.</p></div>
+ <nav class="mob-steps" aria-label="Installer steps"><a href="#connect" id="m-connect">1 · Connect</a><a href="#configure" id="m-configure">2 · Settings</a><a href="#check" id="m-check">3 · Check</a><a href="#install" id="m-install">4 · Install</a></nav>
+
+<section id="connect">
+  <h2>Connect to your AWS account</h2>
+  <p class="lead">Pick the AWS profile to use and the Region to install into.</p>
+  <div class="grid">
+   <div class="f"><label for="profile">AWS profile</label><select id="profile"></select><small id="profile-note"></small></div>
+   <div class="f"><label for="region">AWS Region</label><select id="region"></select><small>MAT and its temporary build server both go here.</small></div>
+  </div>
+  <div class="row"><button class="btn" id="btn-connect" type="button">Connect</button></div>
+  <div class="msg" id="connect-err" hidden></div>
+  <div class="acct" id="acct" hidden><div><span>Account</span><br><b id="acct-id"></b></div><div><span>Signed in as</span><br><b id="acct-arn" class="mono"></b></div></div>
+</section>
+
+<section id="configure">
+  <h2>Choose settings</h2>
+  <p class="lead">These are the answers <code>deploy.sh</code> asks for. The defaults match the quick start, so for a first install you only need your email.</p>
+  <div class="grid">
+   <div class="f" id="f-AdminEmail"><label for="AdminEmail">Admin email</label><input type="email" id="AdminEmail" placeholder="you@example.com" autocomplete="email"><small>Your sign-in details and temporary password are sent here.</small><span class="err">Enter a valid email address.</span></div>
+   <div class="f" id="f-BedrockModel"><label for="BedrockModel">Bedrock model or inference profile id</label><input type="text" id="BedrockModel"><small>Used by the AI features and the strands chat agent.</small><span class="err">Letters, digits and . : _ / - only.</span></div>
+  </div>
+  <details class="adv" id="adv">
+   <summary>Advanced settings (custom domain, sizing, storage)</summary>
+   <h3>MAT server</h3>
+   <div class="grid">
+    <div class="f"><label for="InstanceClass">Instance class</label><select id="InstanceClass"><option value="t4g">t4g (burstable, default)</option><option value="m7g">m7g (general purpose)</option></select></div>
+    <div class="f" id="f-InstanceSize"><label for="InstanceSize">Instance size</label><select id="InstanceSize"></select></div>
+    <div class="f"><label for="DataStorage">Data storage for /data</label><select id="DataStorage"><option value="ebs">EBS (default, brief maintenance page during upgrades)</option><option value="efs">EFS (zero-downtime upgrades)</option></select></div>
+    <div class="f" id="f-EbsVolumeSize"><label for="EbsVolumeSize">EBS volume size (GB)</label><input type="number" id="EbsVolumeSize" min="20" step="1"><span class="err">Whole number of GB, 20 or more.</span></div>
+    <div class="f"><label for="ChatAgent">Chat agent</label><select id="ChatAgent"><option value="strands">strands (Amazon Bedrock, no key needed)</option><option value="kiro">kiro (needs a Kiro API key after install)</option></select></div>
+   </div>
+   <h3>Custom domain (optional)</h3>
+   <p class="lead">Leave these blank to use the load balancer address with a self-signed certificate. Your browser will warn about it, and you choose Advanced, then Proceed.</p>
+   <div class="grid">
+    <div class="f" id="f-HostedZoneId"><label for="HostedZoneId">Route 53 hosted zone id</label><input type="text" id="HostedZoneId" placeholder="Z0123456789ABC"><span class="err">Looks like Z followed by capital letters and digits.</span></div>
+    <div class="f" id="f-HostedZoneName"><label for="HostedZoneName">Hosted zone name</label><input type="text" id="HostedZoneName" placeholder="example.com"><span class="err">A domain such as example.com.</span></div>
+    <div class="f" id="f-DomainName"><label for="DomainName">Domain name for MAT</label><input type="text" id="DomainName" placeholder="mat.example.com"><span class="err">A domain such as mat.example.com.</span></div>
+    <div class="f" id="f-UserPoolId"><label for="UserPoolId">Existing Cognito user pool id</label><input type="text" id="UserPoolId" placeholder="Leave blank to create one"><span class="err">Looks like us-east-1_AbC123.</span></div>
+    <div class="f" id="f-UserPoolDomain"><label for="UserPoolDomain">Cognito user pool domain</label><input type="text" id="UserPoolDomain"><span class="err">Letters, digits, dots and hyphens.</span></div>
+   </div>
+  </details>
+</section>
+
+<section id="check">
+  <h2>Check the account</h2>
+  <p class="lead">The installer looks at your account before it changes anything: credentials, quotas, Graviton capacity, Bedrock model access and any earlier install.</p>
+  <div class="row"><button class="btn alt" id="btn-check" type="button">Run checks</button><span class="meta" id="check-note">Connect first.</span></div>
+  <ul class="checks2" id="checks"></ul>
+  <p class="meta">For a production migration MAT also needs a network path to your source databases (VPN, Direct Connect or VPC peering). The sample data walkthrough doesn't.</p>
+</section>
+
+<section id="install">
+  <h2>Install MAT</h2>
+  <div id="pre">
+   <dl class="sum" id="sum"></dl>
+   <div class="aside caution"><span class="t"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 16h-2v-2h2v2Zm0-4h-2v-4h2v4Z"/></svg>Caution</span><p>MAT is built on a temporary server in your account, with administrator rights so it can set up MAT's roles and certificate. Remove it once MAT is up. MAT keeps running.</p></div>
+   <label class="inline"><input type="checkbox" id="keep"> Keep the build server if the install fails, so I can look at its log</label>
+   <div class="row"><button class="btn big" id="btn-install" type="button" disabled>Install MAT</button><span class="meta" id="install-note">Finish the steps above first.</span></div>
+   <div class="msg" id="install-err" hidden></div>
+  </div>
+  <div id="prog" hidden>
+   <p class="lead" id="prog-head"></p>
+   <div class="bar"><i id="prog-bar" style="width:0%"></i></div>
+   <p class="meta" id="prog-meta"></p>
+   <div class="decide" id="decide" hidden role="alertdialog" aria-labelledby="dec-title" aria-describedby="dec-body">
+    <h3 id="dec-title"></h3>
+    <p id="dec-body"></p>
+    <div class="opts" id="dec-opts" role="radiogroup" aria-label="Instance types"></div>
+    <div class="row"><button class="btn" id="dec-use" type="button" disabled>Use it</button><button class="btn alt" id="dec-cancel" type="button">Cancel the install</button><span class="meta" id="dec-note"></span></div>
+   </div>
+   <div class="logbar"><span class="meta" id="log-note">Logs appear here as each step runs.</span><span class="spacer"></span><button class="btn alt sm" id="btn-expand" type="button">Open all steps</button><button class="btn alt sm" id="btn-savelog" type="button">Save full log</button></div>
+   <ol class="steplist" id="steplist"></ol>
+   <div class="msg" id="prog-err" hidden></div>
+   <div id="done" hidden>
+    <div class="row"><a class="btn big" id="mat-url" href="#" target="_blank" rel="noopener">Open MAT</a><span class="mono" id="mat-url-text"></span></div>
+    <ol class="how">
+     <li>Your browser warns about the self-signed certificate unless you set a custom domain. Choose Advanced, then Proceed.</li>
+     <li>Sign in with <b id="em2">your admin email</b> and the temporary password emailed to you, then set a new password.</li>
+     <li>Choose Migrations, then New. Pick the <b>Oracle DB Migration</b> workflow, latest version, and name it, for example Quick start test.</li>
+     <li>Open the <b>Discover Inventory</b> task and upload the sample <a href="https://github.com/awslabs/migrations-acceleration-toolkit/blob/main/engines/database/e2e/fixtures/base/oracle-inventory-sample.csv" target="_blank" rel="noopener">oracle-inventory-sample.csv</a> with a comment such as Initial upload.</li>
+     <li>Review the tabs and choose Submit inventory. Your first migration is moving.</li>
+    </ol>
+   </div>
+   <div class="row"><button class="btn alt" id="btn-remove" type="button" hidden>Remove the temporary build server</button><button class="btn alt" id="btn-again" type="button" hidden>Start a new install</button></div>
+  </div>
+</section>
+<footer>MAT web installer. Runs locally and talks only to AWS with your credentials. Your settings are remembered in this browser.</footer>
+ </div>
+</main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><ul>
+ <li><a href="#connect" id="t-connect">Connect to your AWS account</a></li>
+ <li><a href="#configure" id="t-configure">Choose settings</a></li>
+ <li><a href="#check" id="t-check">Check the account</a></li>
+ <li><a href="#install" id="t-install">Install MAT</a></li>
+</ul></aside>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const TOKEN=(location.hash.match(/t=([A-Za-z0-9_-]+)/)||[])[1]||sessionStorage.getItem("mat-token")||"";
+try{sessionStorage.setItem("mat-token",TOKEN)}catch(e){}
+if(location.hash.includes("t="))history.replaceState(null,"",location.pathname);
+const REGIONS=[["us-east-1","US East (N. Virginia)"],["us-east-2","US East (Ohio)"],["us-west-2","US West (Oregon)"],["ca-central-1","Canada (Central)"],["eu-west-1","Europe (Ireland)"],["eu-west-2","Europe (London)"],["eu-central-1","Europe (Frankfurt)"],["eu-north-1","Europe (Stockholm)"],["ap-southeast-2","Asia Pacific (Sydney)"],["ap-southeast-1","Asia Pacific (Singapore)"],["ap-northeast-1","Asia Pacific (Tokyo)"],["ap-south-1","Asia Pacific (Mumbai)"],["sa-east-1","South America (São Paulo)"]];
+const SIZES={t4g:["large","xlarge","2xlarge"],m7g:["large","xlarge","2xlarge","4xlarge","8xlarge","12xlarge","16xlarge"]};
+const PF=["AdminEmail","BedrockModel","InstanceClass","InstanceSize","DataStorage","EbsVolumeSize","ChatAgent","HostedZoneId","HostedZoneName","DomainName","UserPoolId","UserPoolDomain"];
+const DEF={profile:"",region:"",AdminEmail:"",BedrockModel:"global.anthropic.claude-sonnet-5-5",InstanceClass:"t4g",InstanceSize:"large",DataStorage:"ebs",EbsVolumeSize:"100",ChatAgent:"strands",HostedZoneId:"",HostedZoneName:"",DomainName:"",UserPoolId:"",UserPoolDomain:""};
+const RX={AdminEmail:/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,BedrockModel:/^[A-Za-z0-9._:\/-]+$/,EbsVolumeSize:/^\d+$/,HostedZoneId:/^Z[A-Z0-9]+$/,HostedZoneName:/^[a-z0-9-]+(\.[a-z0-9-]+)+\.?$/i,DomainName:/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i,UserPoolId:/^[a-z]{2}(-[a-z]+)+-\d_[A-Za-z0-9]+$/,UserPoolDomain:/^[a-z0-9.-]+$/i};
+const $=id=>document.getElementById(id);
+const KEY="mat-local-installer-v1";
+let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=Object.assign({},DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st={connected:null,checks:null,ready:false,running:false,timer:null};
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)};
+
+async function api(path,body){
+ const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-MAT-Token":TOKEN},body:body?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error(j.error||("Request failed ("+r.status+")"));e.data=j;throw e}
+ return j;
+}
+const target=()=>({profile:S.profile==="__env"?"":S.profile,region:S.region});
+const params=()=>Object.fromEntries(PF.map(k=>[k,String(S[k]||"").trim()]));
+const busy=(b,on,label)=>{b.disabled=on;if(on){b.dataset.l=b.textContent;b.innerHTML='<span class="spin"></span>'+label}else if(b.dataset.l){b.textContent=b.dataset.l}};
+const showErr=(id,msg)=>{$(id).hidden=!msg;$(id).textContent=msg||""};
+
+function errors(){
+ const e={},v=k=>String(S[k]||"").trim();
+ if(!RX.AdminEmail.test(v("AdminEmail")))e.AdminEmail=1;
+ if(!RX.BedrockModel.test(v("BedrockModel")))e.BedrockModel=1;
+ if(S.DataStorage==="ebs"&&!(RX.EbsVolumeSize.test(v("EbsVolumeSize"))&&+v("EbsVolumeSize")>=20))e.EbsVolumeSize=1;
+ ["HostedZoneId","HostedZoneName","DomainName","UserPoolId","UserPoolDomain"].forEach(k=>{if(v(k)&&!RX[k].test(v(k)))e[k]=1});
+ return e;
+}
+
+function fillSizes(){$("InstanceSize").innerHTML=SIZES[S.InstanceClass].map(x=>`<option>${x}</option>`).join("");if(!SIZES[S.InstanceClass].includes(S.InstanceSize))S.InstanceSize="large";$("InstanceSize").value=S.InstanceSize}
+
+function render(){
+ const e=errors();
+ Object.keys(RX).forEach(k=>{const el=$("f-"+k);if(el)el.classList.toggle("bad",!!e[k]&&(k!=="AdminEmail"||S.AdminEmail!==""))});
+ $("f-EbsVolumeSize").hidden=S.DataStorage!=="ebs";
+ const hz=!!(S.HostedZoneId&&S.HostedZoneName);
+ ["f-DomainName","f-UserPoolId","f-UserPoolDomain"].forEach(id=>$(id).style.opacity=hz?1:.5);
+ const rows=[["Account",st.connected?st.connected.account:"Not connected"],["Region",S.region||"Not set"],["Admin email",S.AdminEmail||"Not set yet"],["MAT server",S.InstanceClass+"."+S.InstanceSize],["Storage",S.DataStorage==="ebs"?"EBS "+S.EbsVolumeSize+" GB":"EFS"],["Address",hz?(S.DomainName||S.HostedZoneName):"Load balancer, self-signed"]];
+ $("sum").innerHTML=rows.map(()=>`<div><dt></dt><dd></dd></div>`).join("");
+ [...$("sum").children].forEach((d,i)=>{d.children[0].textContent=rows[i][0];d.children[1].textContent=rows[i][1]});
+ const ok=!Object.keys(e).length;
+ $("btn-check").disabled=!st.connected;
+ $("check-note").textContent=!st.connected?"Connect first.":st.checks?(st.ready?"All clear.":"Fix the items marked in red, then run the checks again."):"Runs in a few seconds.";
+ const can=!!st.connected&&ok&&st.ready&&!st.running;
+ $("btn-install").disabled=!can;
+ $("install-note").textContent=!st.connected?"Connect to AWS first.":!ok?"Fix the settings in step 2 first.":!st.checks?"Run the account checks first.":!st.ready?"The account checks found a problem.":"About 40 minutes. You can leave this page open and come back.";
+ $("em2").textContent=S.AdminEmail||"your admin email";
+ const done={connect:!!st.connected,configure:ok,check:!!(st.checks&&st.ready),install:st.lastState==="done"};
+ Object.entries(done).forEach(([k,d])=>{$("s-"+k).classList.toggle("done",d);$("m-"+k).classList.toggle("done",d)});
+ save();
+}
+
+function renderChecks(list){
+ const sym={ok:"✓",warn:"!",fail:"✕",info:"i",wait:"…"};
+ $("checks").innerHTML=list.map(c=>`<li class="${c.state}"><span class="ic ${c.state}" aria-label="${c.state}">${sym[c.state]||""}</span><div><b></b><small></small></div></li>`).join("");
+ [...$("checks").children].forEach((li,i)=>{li.querySelector("b").textContent=list[i].label;li.querySelector("small").textContent=list[i].detail});
+ clearTimeout(fixTimer);
+ const i=list.findIndex(c=>c.leftover);
+ if(i>=0)leftoverPanel($("checks").children[i].querySelector("div"),list[i].leftover);
+}
+
+// Self-serve fix for an install that is still running or left behind in this Region.
+let fixTimer=null;
+function leftoverPanel(host,kind){
+ const box=document.createElement("div");box.className="fix";box.setAttribute("role","group");box.setAttribute("aria-label","Leftover install");host.appendChild(box);
+ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+ const btn=(text,alt,fn)=>{const b=el("button",text,"btn sm"+(alt?" alt":""));b.type="button";b.addEventListener("click",fn);return b};
+ const where=()=>`account ${st.connected?st.connected.account:""}, Region ${S.region}`;
+ const choices=()=>{
+  box.replaceChildren();
+  const row=el("div","","row");
+  if(kind==="running"){
+   box.append(el("p","You have two options:"));
+   const ul=el("ul");ul.append(el("li","Follow it: watch the earlier install carry on, with its logs. Nothing is removed."),el("li","Stop and remove it: end the earlier install and clean up what it created, so you can start fresh."));box.append(ul);
+   row.append(btn("Follow the earlier install",false,follow),btn("Stop and remove it",true,confirmIt));
+  }else{
+   box.append(el("p",kind==="done"?"The installer only keeps its build server while it works. Removing it is safe and frees up your account for a new install.":"Removing it cleans up what the earlier attempt created, so you can start fresh."));
+   row.append(btn(kind==="stuck"?"Try removing it again":"Remove leftover install",false,confirmIt));
+  }
+  box.append(row);
+ };
+ const confirmIt=()=>{
+  box.replaceChildren();
+  box.append(el("p","Remove the leftover install?","q"));
+  const ul=el("ul");
+  ul.append(el("li",`Deletes the temporary build server, its private network and its access role in ${where()}.`));
+  if(kind==="running")ul.append(el("li","The earlier install stops where it is."));
+  ul.append(el("li","If MAT itself is already installed, it keeps running and is not touched."),el("li","Takes about 3 to 5 minutes. The checks run again by themselves when it is done."));
+  box.append(ul);
+  const row=el("div","","row");row.append(btn("Yes, remove it",false,remove),btn("Keep it",true,choices));box.append(row);
+  row.firstChild.focus();
+ };
+ const removing=(msg)=>{box.replaceChildren(el("p",msg||"Removing the leftover install. This usually takes 3 to 5 minutes. You can leave this page open."));const n=el("p","","");n.id="fix-meta";n.style.color="var(--g3)";box.append(n);watch()};
+ const remove=async(e)=>{
+  const b=e.currentTarget;busy(b,true,"Removing");
+  try{await api("/api/remove-builder",target());toast("Removing the leftover install");removing()}
+  catch(err){busy(b,false);let x=box.querySelector(".err2");if(!x){x=el("p","","err2");box.append(x)}x.textContent="Could not remove it: "+err.message}
+ };
+ const t0=Date.now();
+ const watch=()=>{
+  clearTimeout(fixTimer);
+  fixTimer=setTimeout(async()=>{
+   try{
+    const s=await api("/api/status",target());
+    if(!s.exists){toast("Leftover install removed");runChecks();return}
+    if(s.leftover==="stuck"){kind="stuck";choices();const x=el("p","The removal did not finish"+(s.problems&&s.problems[0]?": "+s.problems[0]:".")+" Trying again often works.","err2");box.prepend(x);return}
+    const m=$("fix-meta");if(m)m.textContent="Still removing · "+Math.max(1,Math.round((Date.now()-t0)/60000))+" min so far";
+   }catch(err){const m=$("fix-meta");if(m)m.textContent="Could not reach AWS just now: "+err.message+" Trying again."}
+   watch();
+  },10000);
+ };
+ const follow=async(e)=>{
+  const b=e.currentTarget;busy(b,true,"Opening");
+  try{const s=await api("/api/status",target());if(s.exists){st.running=s.state==="running";showProgress(s);poll()}else runChecks()}
+  catch(err){busy(b,false);let x=box.querySelector(".err2");if(!x){x=el("p","","err2");box.append(x)}x.textContent=err.message}
+ };
+ if(kind==="deleting")removing("An earlier install is being removed right now. This usually takes 3 to 5 minutes. The checks run again by themselves when it is done.");else choices();
+}
+
+async function loadProfiles(){
+ try{
+  const p=await api("/api/profiles");
+  const opts=[];
+  if(p.envCredentials)opts.push(["__env","Environment variables (AWS_ACCESS_KEY_ID)"]);
+  p.profiles.forEach(n=>opts.push([n,n]));
+  if(!opts.length)opts.push(["","default credential chain"]);
+  $("profile").innerHTML=opts.map(()=>"<option></option>").join("");
+  [...$("profile").options].forEach((o,i)=>{o.value=opts[i][0];o.textContent=opts[i][1]});
+  const want=S.profile||p.envProfile||(p.envCredentials?"__env":opts[0][0]);
+  S.profile=opts.some(o=>o[0]===want)?want:opts[0][0];
+  $("profile").value=S.profile;
+  if(!S.region)S.region=p.regions[S.profile]||p.envRegion||"us-east-1";
+  $("profile-note").textContent=p.profiles.length?`${p.profiles.length} profile${p.profiles.length>1?"s":""} found in ~/.aws.`:"No profiles found in ~/.aws. Run aws configure sso to add one.";
+  window.__regions=p.regions;
+ }catch(e){showErr("connect-err",e.message)}
+ if(!REGIONS.some(r=>r[0]===S.region))REGIONS.push([S.region,S.region]);
+ $("region").innerHTML=REGIONS.map(([v,n])=>`<option value="${v}">${n} · ${v}</option>`).join("");
+ $("region").value=S.region;
+ render();
+}
+
+async function connect(){
+ const b=$("btn-connect");busy(b,true,"Connecting");showErr("connect-err","");
+ st.connected=null;st.checks=null;st.ready=false;$("checks").innerHTML="";$("acct").hidden=true;
+ try{
+  const who=await api("/api/connect",target());
+  st.connected=who;$("acct-id").textContent=who.account;$("acct-arn").textContent=who.arn;$("acct").hidden=false;
+  toast("Connected to "+who.account);
+  const s=await api("/api/status",target());
+  if(s.exists){showProgress(s);poll()}else if(!Object.keys(errors()).length)runChecks();
+ }catch(e){showErr("connect-err",e.message)}
+ busy(b,false);render();
+}
+
+async function runChecks(){
+ if(!st.connected)return;
+ const b=$("btn-check");busy(b,true,"Checking");
+ renderChecks([{label:"Looking at your account",detail:"Credentials, quotas, Graviton capacity, Bedrock, earlier installs",state:"wait"}]);
+ try{const r=await api("/api/preflight",{...target(),params:params()});st.checks=r.checks;st.ready=r.ready;renderChecks(r.checks)}
+ catch(e){st.checks=null;st.ready=false;renderChecks([{label:"Checks could not run",detail:e.message,state:"fail"}])}
+ busy(b,false);render();
+}
+
+async function install(){
+ const b=$("btn-install");busy(b,true,"Starting");showErr("install-err","");
+ try{
+  await api("/api/launch",{...target(),params:params(),keepOnFailure:$("keep").checked});
+  st.running=true;toast("Install started");$("steplist").innerHTML="";
+  showProgress({state:"running",phase:0,phases:null,startedAt:new Date().toISOString()});
+  poll();
+ }catch(e){showErr("install-err",e.message);if(e.data&&e.data.checks){st.checks=e.data.checks;st.ready=false;renderChecks(e.data.checks)}}
+ busy(b,false);render();
+}
+
+const STEPS=[["server","Start a temporary build server in your account"],["tools","Install build tools"],["node","Install Node.js"],["download","Download MAT"],["prepare","Prepare your account"],["build","Build MAT"],["deploy","Deploy MAT to your account"],["done","MAT is ready"]];
+const WEIGHT=[3,4,3,1,2,12,15,0];
+const MAXLINES=20000;
+const L={};let logNext=null,logCur="server",logWaiting=true,setupSeen=0,userToggled={},lastStatus=null;
+function resetLogs(){STEPS.forEach(([k])=>L[k]={lines:0,start:null,end:null,failed:false});logNext=null;logCur="server";logWaiting=true;setupSeen=0;userToggled={};$("steplist").innerHTML="";buildSteps()}
+function buildSteps(){
+ $("steplist").innerHTML=STEPS.map(([k])=>`<li id="st-${k}" class="pending"><details id="d-${k}"><summary><span class="ic pending"></span><span class="nm"></span><span class="tm"></span></summary><pre class="log" id="log-${k}" tabindex="0" aria-label="Log"></pre></details></li>`).join("");
+ STEPS.forEach(([k,n])=>{$("st-"+k).querySelector(".nm").textContent=n;$("d-"+k).addEventListener("toggle",()=>{if(!$("d-"+k).dataset.auto)userToggled[k]=true;delete $("d-"+k).dataset.auto})});
+}
+const hhmmss=t=>new Date(t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const dur=ms=>{const s=Math.max(0,Math.round(ms/1000));return s<60?s+" s":Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s"};
+function addLines(k,items){
+ const pre=$("log-"+k);if(!pre||!items.length)return;
+ const atBottom=pre.scrollHeight-pre.scrollTop-pre.clientHeight<40;
+ const frag=document.createDocumentFragment();
+ for(const it of items){
+  const ts=document.createElement("span");ts.className="ts";ts.textContent=hhmmss(it.ts)+"  ";frag.appendChild(ts);
+  const tx=document.createElement("span");if(it.cls)tx.className=it.cls;tx.textContent=it.m+"\n";frag.appendChild(tx);
+ }
+ pre.appendChild(frag);L[k].lines+=items.length;
+ while(pre.childNodes.length>MAXLINES*2){pre.removeChild(pre.firstChild);pre.removeChild(pre.firstChild)}
+ if(atBottom)pre.scrollTop=pre.scrollHeight;
+}
+function ingest(events){
+ const batch={};const push=(k,it)=>(batch[k]=batch[k]||[]).push(it);
+ for(const e of events){
+  const m=/^@@MAT-STEP (\w+)@@ ?(.*)$/.exec(e.m);
+  if(m){
+   const key=m[1];
+   if(key==="failed"){L[logCur].failed=true;push(logCur,{ts:e.ts,m:m[2],cls:"er"});continue}
+   if(key==="capacity"){push(logCur,{ts:e.ts,m:"No EC2 capacity for "+m[2]+". Waiting for your choice above.",cls:"er"});continue}
+   if(L[key]){if(L[logCur]&&!L[logCur].end)L[logCur].end=e.ts;logCur=key;L[key].start=L[key].start||e.ts;push(key,{ts:e.ts,m:"▶ "+m[2],cls:"mk"})}
+   continue;
+  }
+  push(logCur,{ts:e.ts,m:e.m,cls:/\b(error|failed|exception)\b/i.test(e.m)?"er":""});
+ }
+ Object.entries(batch).forEach(([k,items])=>addLines(k,items));
+}
+function curIndex(){const fromLog=STEPS.findIndex(([k])=>k===logCur);return Math.max(fromLog,lastStatus?.phase||0)}
+function renderSteps(s){
+ const i=s.state==="done"?STEPS.length-1:curIndex();
+ const now=Date.now();
+ if(s.startedAt)L.server.start=new Date(s.startedAt).getTime();
+ if(L.tools.start&&!L.server.end)L.server.end=L.tools.start;
+ STEPS.forEach(([k],n)=>{
+  const st=s.state==="done"||n<i?"done":n===i?(s.state==="failed"||L[k].failed?"failed":"now"):"pending";
+  const li=$("st-"+k);li.className=st;
+  const ic=li.querySelector(".ic");ic.className="ic "+st;ic.innerHTML=st==="done"?"✓":st==="failed"?"✕":st==="now"?'<span class="spin" style="margin:0;width:.75rem;height:.75rem"></span>':"";
+  const a=L[k].start,b=L[k].end||(st==="done"&&STEPS[n+1]&&L[STEPS[n+1][0]].start)||null;
+  let t="";
+  if(k==="done")t=st==="done"?"":"";
+  else if(st==="done"&&a&&b)t=dur(b-a);
+  else if(st==="now"&&a)t=dur(now-a)+" so far";
+  else if(st==="failed"&&a)t="stopped after "+dur((b||now)-a);
+  li.querySelector(".tm").textContent=t+(L[k].lines?` · ${L[k].lines} lines`:"");
+  const d=$("d-"+k);
+  if(!userToggled[k]){const want=st==="now"||st==="failed";if(d.open!==want){d.dataset.auto="1";d.open=want}}
+ });
+ const mins=s.startedAt?Math.max(0,Math.round((now-new Date(s.startedAt))/60000)):0;
+ $("prog-meta").textContent=`${mins} min elapsed`+(s.state==="running"?` · Now: ${STEPS[i][1]}`:"");
+ $("log-note").textContent=logWaiting&&s.state==="running"?"Live logs start once the build server is up, in about 2 minutes.":"Logs update every few seconds. Open any step to read its output.";
+}
+function showProgress(s){
+ lastStatus=s;
+ $("pre").hidden=true;$("prog").hidden=false;
+ if(!$("steplist").children.length)resetLogs();
+ st.lastState=s.state;st.running=s.state==="running"||s.state==="deleting";
+ if(s.setup&&s.setup.length>setupSeen){addLines("server",s.setup.slice(setupSeen));setupSeen=s.setup.length}
+ const i=s.state==="done"?STEPS.length-1:curIndex();
+ const tot=WEIGHT.reduce((a,b)=>a+b,0),pct=s.state==="done"?100:Math.min(97,Math.round(WEIGHT.slice(0,i).reduce((a,b)=>a+b,0)/tot*100+2));
+ $("prog-bar").style.width=pct+"%";
+ $("prog-head").textContent=s.state==="done"?"MAT is installed. 🎉":s.state==="failed"?"The install stopped. The step marked in red has the details.":s.state==="deleting"?"Removing the temporary build server…":"Installing MAT. This takes about 40 minutes; you can leave this page open.";
+ const probs=[s.builder,...(s.problems||[])].filter(Boolean);
+ showErr("prog-err",s.state==="failed"?(probs.join("\n")||"The log of the step marked in red shows what went wrong. Choose Save full log to keep a copy."):"");
+ $("done").hidden=s.state!=="done";
+ if(s.matUrl){$("mat-url").href=s.matUrl;$("mat-url-text").textContent=s.matUrl}
+ $("btn-remove").hidden=!(s.state==="done"||s.state==="failed");
+ $("btn-again").hidden=s.exists!==false;
+ if(s.needDecision&&(s.needDecision.kind==="server"||s.needDecision.settled)){showDecision(s.needDecision);$("prog-err").hidden=true;$("btn-remove").hidden=true;$("prog-head").textContent="The install needs your answer to carry on."}
+ else if(!decBusy)hideDecision();
+ renderSteps(s);
+ render();
+}
+let decision=null,decBusy=false,decChoice=null;
+const baseTitle=document.title;
+async function showDecision(nd){
+ const key=nd.kind+":"+nd.type;
+ if(decision&&decision.key===key)return;
+ decision={key,...nd};decChoice=null;
+ document.title="Action needed · "+baseTitle;
+ const who=nd.kind==="builder"?"the temporary build server":"MAT's server";
+ $("dec-title").textContent=`AWS has no ${nd.type} capacity right now`;
+ $("dec-body").textContent=`There isn't enough EC2 capacity in ${S.region} for ${who}'s instance type, ${nd.type}. Here are the closest types that are available, none of them smaller. Pick one to carry on, or cancel.`;
+ $("dec-opts").innerHTML='<span class="meta"><span class="spin"></span>Finding the closest available types…</span>';
+ $("dec-use").disabled=true;$("dec-use").textContent="Use it";$("dec-note").textContent="";
+ $("decide").hidden=false;$("decide").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ try{
+  const r=await api("/api/alternatives",{...target(),kind:nd.kind,type:nd.type});
+  if(!r.options.length){$("dec-opts").innerHTML="";$("dec-note").textContent="No similar type is available in this Region right now. Cancel, then try again later or pick another Region.";return}
+  $("dec-opts").innerHTML=r.options.map((o,i)=>`<button type="button" class="opt" role="radio" aria-checked="${i===0}" data-t="${i}"><span class="tag"></span><b></b><small></small></button>`).join("");
+  [...$("dec-opts").children].forEach((el,i)=>{const o=r.options[i];
+   el.querySelector(".tag").textContent=i===0?"Closest match":(o.bigger?"Larger":"Same size");
+   el.querySelector("b").textContent=o.type;
+   el.querySelector("small").textContent=`${o.vcpu} vCPU · ${o.memGiB} GiB memory${o.bigger?" · costs more":" · same size"}`;
+   el.addEventListener("click",()=>{decChoice=o.type;[...$("dec-opts").children].forEach(x=>x.setAttribute("aria-checked",x===el));$("dec-use").textContent="Use "+o.type});
+  });
+  decChoice=r.options[0].type;$("dec-use").textContent="Use "+decChoice;$("dec-use").disabled=false;
+ }catch(e){$("dec-opts").innerHTML="";$("dec-note").textContent="Could not look up other types: "+e.message}
+}
+function hideDecision(){if(!decision)return;decision=null;$("decide").hidden=true;document.title=baseTitle}
+async function sendDecision(choice){
+ if(!decision||decBusy)return;decBusy=true;
+ const b=choice==="cancel"?$("dec-cancel"):$("dec-use");busy(b,true,choice==="cancel"?"Cancelling":"Switching");
+ const kind=decision.kind;
+ try{
+  if(kind==="builder"&&choice!=="cancel"){$("dec-note").textContent="Clearing the failed build server and starting a new one. This takes a few minutes.";}
+  await api("/api/decide",{...target(),kind,choice});
+  if(choice==="cancel"){toast("Install cancelled");if(kind==="builder"){hideDecision()}else $("dec-note").textContent="Stopping the install…"}
+  else{toast("Using "+choice);hideDecision();if(kind==="builder"){$("steplist").innerHTML="";lastStatus=null;st.running=true;poll()}}
+ }catch(e){$("dec-note").textContent=e.message}
+ busy(b,false);decBusy=false;
+}
+async function pullLogs(){
+ try{const r=await api("/api/logs",{...target(),next:logNext});
+  logWaiting=!!r.waiting;
+  if(!r.waiting){if(r.events.length)ingest(r.events);logNext=r.next||logNext}
+  if(lastStatus)renderSteps(lastStatus);
+ }catch(e){$("log-note").textContent="Could not read the logs just now: "+e.message}
+}
+function poll(){
+ clearTimeout(st.timer);clearTimeout(st.ltimer);
+ const tick=async()=>{
+  try{const s=await api("/api/status",target());
+   if(!s.exists){st.running=false;st.lastState=null;$("prog-head").textContent="The temporary build server has been removed.";$("btn-remove").hidden=true;$("btn-again").hidden=false;$("prog-meta").textContent="";render();return}
+   showProgress(s)}catch(e){$("prog-meta").textContent="Could not reach AWS just now: "+e.message+" Trying again."}
+  if(st.running||(lastStatus&&lastStatus.needDecision&&!lastStatus.needDecision.settled))st.timer=setTimeout(tick,st.running?15000:5000);
+ };
+ const ltick=async()=>{await pullLogs();if(st.running||lastStatus?.state==="running")st.ltimer=setTimeout(ltick,4000);else if(lastStatus)pullLogs()};
+ st.timer=setTimeout(tick,1500);
+ st.ltimer=setTimeout(ltick,800);
+}
+FIELDS_INIT:{
+ PF.forEach(k=>{if($(k))$(k).value=S[k]});fillSizes();
+ if(S.HostedZoneId||S.InstanceClass!=="t4g"||S.DataStorage!=="ebs"||S.ChatAgent!=="strands")$("adv").open=true;
+ PF.forEach(k=>$(k).addEventListener("input",()=>{S[k]=$(k).value;if(k==="InstanceClass")fillSizes();st.checks=k==="BedrockModel"?null:st.checks;render()}));
+ $("profile").addEventListener("change",()=>{S.profile=$("profile").value;const r=(window.__regions||{})[S.profile];if(r){S.region=r;$("region").value=r}st.connected=null;$("acct").hidden=true;st.checks=null;$("checks").innerHTML="";render()});
+ $("region").addEventListener("change",()=>{S.region=$("region").value;st.checks=null;$("checks").innerHTML="";if(st.connected)connect();render()});
+ $("btn-connect").addEventListener("click",connect);
+ $("btn-check").addEventListener("click",runChecks);
+ $("btn-install").addEventListener("click",install);
+ $("btn-remove").addEventListener("click",async()=>{const b=$("btn-remove");busy(b,true,"Removing");try{await api("/api/remove-builder",target());st.running=true;toast("Removing the build server. MAT keeps running.");poll()}catch(e){showErr("prog-err",e.message)}busy(b,false)});
+ $("dec-use").addEventListener("click",()=>{if(decChoice)sendDecision(decChoice)});
+ $("dec-cancel").addEventListener("click",()=>sendDecision("cancel"));
+ $("btn-savelog").addEventListener("click",()=>{
+  const out=STEPS.map(([k,n])=>"===== "+n+" =====\n"+$("log-"+k).textContent).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/plain"}));a.download="mat-install-log.txt";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+ $("btn-expand").addEventListener("click",()=>{const open=$("btn-expand").textContent.startsWith("Open");STEPS.forEach(([k])=>{userToggled[k]=true;$("d-"+k).open=open});$("btn-expand").textContent=open?"Close all steps":"Open all steps"});
+ $("btn-again").addEventListener("click",()=>{$("steplist").innerHTML="";lastStatus=null;$("prog").hidden=true;$("pre").hidden=false;st.checks=null;st.lastState=null;runChecks()});
+}
+{const th=$("theme");let cur="auto";try{cur=localStorage.getItem("starlight-theme")||"auto"}catch(e){}
+ const apply=v=>{if(v==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",v)};
+ th.value=cur;apply(cur);th.addEventListener("change",()=>{apply(th.value);try{localStorage.setItem("starlight-theme",th.value)}catch(e){}})}
+if(!TOKEN){showErr("connect-err","Open this page from the link the installer printed in your terminal.")}
+loadProfiles();
+const secs=["connect","configure","check","install"].map(id=>$(id));
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)secs.forEach(x=>{$("s-"+x.id).classList.toggle("here",x===en.target);$("t-"+x.id).classList.toggle("here",x===en.target)})})},{rootMargin:"-30% 0px -60% 0px"});
+secs.forEach(x=>io.observe(x));
+}
+</script>
+</body>
+</html>
