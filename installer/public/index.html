@@ -253,6 +253,7 @@ pre.log .er{color:var(--red)}
 .card.tidy{margin-top:1.5rem}
 .wnav{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.25rem}
 .wnav-r{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:flex-end}
+a.btn[aria-disabled="true"]{opacity:.5;pointer-events:none;cursor:default}
 </style>
 </head>
 <body>
@@ -361,7 +362,7 @@ pre.log .er{color:var(--red)}
   <p class="kicker">Step 7 of 7</p>
   <h2 id="h-finish">MAT is ready 🎉</h2>
   <div id="done">
-    <div class="row"><a class="btn big" id="mat-url" href="#" target="_blank" rel="noopener">Open MAT</a><span class="mono" id="mat-url-text"></span></div>
+    <div class="row"><a class="btn big" id="mat-url" aria-disabled="true" target="_blank" rel="noopener">Open MAT</a><span class="mono" id="mat-url-text"></span></div>
     <ol class="how">
      <li>Your browser warns about the self-signed certificate unless you set a custom domain. Choose Advanced, then Proceed.</li>
      <li>Sign in with <b id="em2">your admin email</b> and the temporary password emailed to you, then set a new password.</li>
@@ -686,7 +687,7 @@ function showProgress(s){
  $("prog-head").textContent=s.state==="done"?"Every step finished. Choose See your MAT to sign in.":s.state==="failed"?"The install stopped. The step marked in red has the details.":s.state==="deleting"?"Removing the temporary build server…":"Installing MAT. This takes about 40 minutes; you can leave this page open.";
  const probs=[s.builder,...(s.problems||[])].filter(Boolean);
  showErr("prog-err",s.state==="failed"?(probs.join("\n")||"The log of the step marked in red shows what went wrong. Choose Save full log to keep a copy."):"");
- if(s.matUrl){$("mat-url").href=s.matUrl;$("mat-url-text").textContent=s.matUrl}
+ if(s.matUrl){$("mat-url").href=s.matUrl;$("mat-url").removeAttribute("aria-disabled");$("mat-url-text").textContent=s.matUrl}else{$("mat-url").removeAttribute("href");$("mat-url").setAttribute("aria-disabled","true");$("mat-url-text").textContent="Looking up the MAT address…"}
  $("btn-remove").hidden=s.state!=="failed";
  $("h-install").textContent=s.state==="done"?"MAT is installed":s.state==="failed"?"The install stopped":"Installing MAT";
  $("btn-again").hidden=s.exists!==false;

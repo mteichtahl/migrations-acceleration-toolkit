@@ -547,11 +547,20 @@ export async function status(target) {
     phases: PHASE_NAMES,
     builder: key === 'failed' ? text : '',
     startedAt: created?.toISOString() || null,
-    matUrl: /^https:\/\//.test(outputs.MatUrl || '') ? outputs.MatUrl : '',
+    matUrl: matUrl(outputs.MatUrl),
     problems,
     setup,
     needDecision,
   };
+}
+
+// MAT reports a bare load balancer name (no https://) when no custom domain is set.
+// Accept that or a full https address, and nothing else.
+export function matUrl(v) {
+  const u = String(v || '').trim();
+  if (/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/\S*)?$/.test(u)) return u;
+  if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(u)) return 'https://' + u;
+  return '';
 }
 
 // Reads the build server's live log from CloudWatch Logs. Pass back `next`

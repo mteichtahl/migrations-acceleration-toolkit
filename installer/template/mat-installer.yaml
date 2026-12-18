@@ -230,6 +230,7 @@ Resources:
               
                 URL=$(aws cloudformation describe-stacks --stack-name mat --query "Stacks[0].Outputs[?starts_with(OutputKey,'maturl')].OutputValue" --output text 2>/dev/null || true)
                 if [ -n "$URL" ] && [ "$URL" != "None" ]; then
+                  case "$URL" in http*) ;; *) URL="https://$URL";; esac
                   step done "DONE. Open MAT at $URL"
                   signal SUCCESS "MAT is ready" "$URL"
                   exit 0

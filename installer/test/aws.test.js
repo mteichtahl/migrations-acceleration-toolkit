@@ -248,3 +248,11 @@ test('listModels lists text models, Anthropic first, and recommends a global Cla
   assert.equal(r.options[0].where, 'Global routing');
   assert.equal(r.options[2].where, 'This Region only');
 });
+
+test('matUrl adds https to a bare load balancer name and rejects junk', async () => {
+  const { matUrl } = await import('../src/aws.js');
+  assert.equal(matUrl('mat-alb-1.sa-east-1.elb.amazonaws.com'), 'https://mat-alb-1.sa-east-1.elb.amazonaws.com');
+  assert.equal(matUrl('https://mat.example.com'), 'https://mat.example.com');
+  assert.equal(matUrl('javascript:alert(1)'), '');
+  assert.equal(matUrl(''), '');
+});
