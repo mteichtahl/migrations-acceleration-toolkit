@@ -31,7 +31,7 @@ The page is a wizard: one screen per step, with **Back** and **Next** at the bot
 
 1. **Welcome.** What gets installed, how long it takes and what you need.
 2. **Connect.** Pick a profile and Region. The installer shows which account and role you're signed in as.
-3. **Your setup.** These are the same questions `deploy.sh` asks, with the quick start defaults. For a first install you only need your email.
+3. **Your setup.** These are the same questions `deploy.sh` asks, with the quick start defaults. For a first install you only need your email. The AI model is a drop-down of the Amazon Bedrock text models offered in your Region, with Claude Sonnet preselected. If the list can't be loaded, you can type a model or inference profile id instead.
 4. **Checks.** These run by themselves. Before changing anything, the installer looks at your credentials, VPC and Elastic IP quotas, Graviton (t4g) capacity, Bedrock model access, CDK bootstrap and any earlier install. Red items block the install, and a leftover install can be removed right there. Yellow items are warnings.
 5. **Review.** A summary of your choices, with links to change them, then **Install MAT**.
 6. **Installing.** MAT is built on a temporary build server in your account, so your computer doesn't need Docker or lots of memory. Every install step is listed with its status and time taken, and you can open any step to read its live log. Choose **Save full log** to keep a copy. This takes about 40 minutes.

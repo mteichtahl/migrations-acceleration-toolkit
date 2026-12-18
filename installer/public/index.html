@@ -70,6 +70,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .f.bad input{border-color:var(--red)}
 .f .err{color:var(--red);font-size:.8125rem;display:none}
 .f.bad .err{display:block}
+.f input.other{margin-top:.5rem}
+.f.bad select{border-color:var(--red)}
 details.adv{margin-top:1.5rem;border:1px solid var(--g5);border-radius:.5rem;padding:0 1.1rem}
 details.adv[open]{padding-bottom:1.1rem}
 details.adv summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:.5rem;color:var(--text-accent);list-style:none;font-size:.9375rem}
@@ -295,7 +297,7 @@ pre.log .er{color:var(--red)}
   <p class="lead">These are the answers <code>deploy.sh</code> asks for. The defaults match the quick start, so for a first install you only need your email.</p>
   <div class="grid">
    <div class="f" id="f-AdminEmail"><label for="AdminEmail">Admin email</label><input type="email" id="AdminEmail" placeholder="you@example.com" autocomplete="email"><small>Your sign-in details and temporary password are sent here.</small><span class="err">Enter a valid email address.</span></div>
-   <div class="f" id="f-BedrockModel"><label for="BedrockModel">Bedrock model or inference profile id</label><input type="text" id="BedrockModel"><small>Used by the AI features and the strands chat agent.</small><span class="err">Letters, digits and . : _ / - only.</span></div>
+   <div class="f" id="f-BedrockModel"><label for="model-pick">AI model</label><select id="model-pick" disabled><option value="">Connect to see the models in your Region</option></select><input type="text" id="BedrockModel" class="other" placeholder="Model or inference profile id" aria-label="Model or inference profile id" hidden><small id="model-note">Used by MAT's AI features and the strands chat agent. The list shows the Amazon Bedrock models offered in your Region.</small><span class="err">Letters, digits and . : _ / - only.</span></div>
   </div>
   <details class="adv" id="adv">
    <summary>Advanced settings (custom domain, sizing, storage)</summary>
@@ -421,7 +423,7 @@ function render(){
  $("f-EbsVolumeSize").hidden=S.DataStorage!=="ebs";
  const hz=!!(S.HostedZoneId&&S.HostedZoneName);
  ["f-DomainName","f-UserPoolId","f-UserPoolDomain"].forEach(id=>$(id).style.opacity=hz?1:.5);
- const rows=[["Account",st.connected?st.connected.account:"Not connected"],["Region",S.region||"Not set"],["Admin email",S.AdminEmail||"Not set yet"],["MAT server",S.InstanceClass+"."+S.InstanceSize],["Storage",S.DataStorage==="ebs"?"EBS "+S.EbsVolumeSize+" GB":"EFS"],["Address",hz?(S.DomainName||S.HostedZoneName):"Load balancer, self-signed"]];
+ const rows=[["Account",st.connected?st.connected.account:"Not connected"],["Region",S.region||"Not set"],["Admin email",S.AdminEmail||"Not set yet"],["MAT server",S.InstanceClass+"."+S.InstanceSize],["Storage",S.DataStorage==="ebs"?"EBS "+S.EbsVolumeSize+" GB":"EFS"],["AI model",modelName(S.BedrockModel)],["Address",hz?(S.DomainName||S.HostedZoneName):"Load balancer, self-signed"]];
  $("sum").innerHTML=rows.map(()=>`<div><dt></dt><dd></dd></div>`).join("");
  [...$("sum").children].forEach((d,i)=>{d.children[0].textContent=rows[i][0];d.children[1].textContent=rows[i][1]});
  const ok=!Object.keys(e).length;
@@ -461,6 +463,33 @@ function wizUI(ok,can){
  nb.hidden=n===6||(n===5&&!done);
  $("w-hint").textContent=cfg[2];
 }
+let models=null;
+const modelName=id=>{const o=models&&models.options.find(x=>x.id===id);return o?o.name+" · "+o.where:(id||"Not set")};
+async function loadModels(){
+ const sel=$("model-pick"),region=S.region;models=null;
+ sel.disabled=true;sel.replaceChildren(new Option("Loading the models in "+region+"…",""));
+ try{
+  const r=await api("/api/models",target());
+  if(region!==S.region)return;
+  if(!r.options.length)throw new Error("no text models are offered in this Region");
+  models=r;sel.replaceChildren();
+  const groups={};r.options.forEach(o=>{(groups[o.provider]=groups[o.provider]||[]).push(o)});
+  Object.entries(groups).forEach(([prov,list])=>{const g=document.createElement("optgroup");g.label=prov;list.forEach(o=>g.append(new Option(o.name+" · "+o.where+(o.id===r.recommended?" (recommended)":""),o.id)));sel.append(g)});
+  sel.append(new Option("Other: enter a model id","__other"));
+  sel.disabled=false;
+  const cur=String(S.BedrockModel||"").trim();
+  if(r.options.some(o=>o.id===cur))sel.value=cur;
+  else if(cur&&cur!==DEF.BedrockModel)sel.value="__other";
+  else{sel.value=r.recommended;setModel(r.recommended)}
+  $("BedrockModel").hidden=sel.value!=="__other";
+  $("model-note").textContent=`${r.options.length} models offered in ${region}. Claude Sonnet is recommended for MAT.`;
+ }catch(e){
+  sel.replaceChildren(new Option("Enter a model id below","__other"));sel.value="__other";$("BedrockModel").hidden=false;
+  $("model-note").textContent="Couldn't list the models ("+e.message+"). Enter a model or inference profile id instead.";
+ }
+ render();
+}
+function setModel(id){S.BedrockModel=id;$("BedrockModel").value=id;st.checks=null;render()}
 function renderChecks(list){
  const sym={ok:"✓",warn:"!",fail:"✕",info:"i",wait:"…"};
  $("checks").innerHTML=list.map(c=>`<li class="${c.state}"><span class="ic ${c.state}" aria-label="${c.state}">${sym[c.state]||""}</span><div><b></b><small></small></div></li>`).join("");
@@ -555,7 +584,7 @@ async function connect(){
  st.connected=null;st.checks=null;st.ready=false;$("checks").innerHTML="";$("acct").hidden=true;
  try{
   const who=await api("/api/connect",target());
-  st.connected=who;$("acct-id").textContent=who.account;$("acct-arn").textContent=who.arn;$("acct").hidden=false;
+  st.connected=who;loadModels();$("acct-id").textContent=who.account;$("acct-arn").textContent=who.arn;$("acct").hidden=false;
   toast("Connected to "+who.account);
   const s=await api("/api/status",target());
   if(s.exists){showProgress(s);poll()}else if(!Object.keys(errors()).length)runChecks();
@@ -731,6 +760,7 @@ FIELDS_INIT:{
  $("profile").addEventListener("change",()=>{S.profile=$("profile").value;const r=(window.__regions||{})[S.profile];if(r){S.region=r;$("region").value=r}st.connected=null;$("acct").hidden=true;st.checks=null;$("checks").innerHTML="";render()});
  $("region").addEventListener("change",()=>{S.region=$("region").value;st.checks=null;$("checks").innerHTML="";if(st.connected)connect();render()});
  $("btn-connect").addEventListener("click",connect);
+ $("model-pick").addEventListener("change",()=>{const v=$("model-pick").value;const o=v==="__other";$("BedrockModel").hidden=!o;if(o){$("BedrockModel").focus()}else setModel(v)});
  $("btn-check").addEventListener("click",runChecks);
  $("w-next").addEventListener("click",()=>{const n=st.step;if(n===4)install();else if(n<6)go(n+1)});
  $("w-back").addEventListener("click",()=>{if(st.step>0)go(st.step-1)});

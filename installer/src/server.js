@@ -67,6 +67,7 @@ export function createServer({ token = randomBytes(24).toString('base64url'), ap
     },
     'POST /api/status': async (b) => api.status(api.checkTarget(b)),
     'POST /api/logs': async (b) => api.logs(api.checkTarget(b), typeof b.next === 'string' && b.next.length < 2048 ? b.next : null),
+    'POST /api/models': async (b) => api.listModels(api.checkTarget(b)),
     'POST /api/alternatives': async (b) => api.alternatives(api.checkTarget(b), b.kind === 'builder' ? 'builder' : 'server', String(b.type || '')),
     'POST /api/decide': async (b) => api.decide(api.checkTarget(b), b.kind === 'builder' ? 'builder' : 'server', String(b.choice || '')),
     'POST /api/remove-builder': async (b) => api.removeBuilder(api.checkTarget(b)),

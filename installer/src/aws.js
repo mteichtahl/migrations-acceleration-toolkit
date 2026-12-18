@@ -22,7 +22,7 @@ import {
   DescribeInstanceTypesCommand,
 } from '@aws-sdk/client-ec2';
 import { ServiceQuotasClient, GetServiceQuotaCommand } from '@aws-sdk/client-service-quotas';
-import { BedrockClient, GetFoundationModelCommand, GetInferenceProfileCommand } from '@aws-sdk/client-bedrock';
+import { BedrockClient, GetFoundationModelCommand, GetInferenceProfileCommand, ListFoundationModelsCommand, ListInferenceProfilesCommand } from '@aws-sdk/client-bedrock';
 import { SSMClient, GetParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm';
 
 export const STACK = 'mat-installer';
@@ -292,6 +292,53 @@ async function specs(target, types) {
 
 // Ranks the types we are allowed to use by how close they are to `failed`,
 // never smaller, and keeps only those offered in this Region.
+const SCOPE_LABEL = { global: 'Global', us: 'US', eu: 'EU', apac: 'Asia Pacific', jp: 'Japan', au: 'Australia', ca: 'Canada', 'us-gov': 'GovCloud' };
+
+// Text models the user can pick in this Region: cross-Region inference profiles
+// first, then models that can be called directly. Anthropic first, newest first.
+export async function listModels(target) {
+  const br = new BedrockClient(cfg(target));
+  const fm = (await br.send(new ListFoundationModelsCommand({ byOutputModality: 'TEXT' }))).modelSummaries || [];
+  const text = new Map(fm.filter((m) => (m.modelLifecycle?.status || 'ACTIVE') === 'ACTIVE').map((m) => [m.modelId, m]));
+
+  const profiles = [];
+  let nextToken;
+  for (let page = 0; page < 5; page++) {
+    const r = await br.send(new ListInferenceProfilesCommand({ typeEquals: 'SYSTEM_DEFINED', maxResults: 1000, nextToken }));
+    profiles.push(...(r.inferenceProfileSummaries || []));
+    nextToken = r.nextToken;
+    if (!nextToken) break;
+  }
+
+  const options = [];
+  const seen = new Set();
+  for (const p of profiles) {
+    if (p.status && p.status !== 'ACTIVE') continue;
+    const id = p.inferenceProfileId;
+    const scope = (id.match(/^([a-z-]+)\./) || [])[1];
+    const base = id.slice(scope ? scope.length + 1 : 0);
+    const m = text.get(base);
+    if (!m || seen.has(id)) continue;
+    seen.add(id);
+    options.push({ id, base, name: m.modelName || base, provider: m.providerName || 'Other', where: SCOPE_LABEL[scope] ? `${SCOPE_LABEL[scope]} routing` : 'Cross-Region' });
+  }
+  for (const m of text.values()) {
+    if (!(m.inferenceTypesSupported || []).includes('ON_DEMAND') || seen.has(m.modelId)) continue;
+    seen.add(m.modelId);
+    options.push({ id: m.modelId, base: m.modelId, name: m.modelName || m.modelId, provider: m.providerName || 'Other', where: 'This Region only' });
+  }
+
+  const scopeRank = (o) => (o.where.startsWith('Global') ? 0 : o.where === 'This Region only' ? 2 : 1);
+  options.sort((a, b) => (a.provider === 'Anthropic' ? 0 : 1) - (b.provider === 'Anthropic' ? 0 : 1)
+    || a.provider.localeCompare(b.provider)
+    || b.base.localeCompare(a.base, undefined, { numeric: true })
+    || scopeRank(a) - scopeRank(b));
+  const recommended = options.find((o) => /anthropic\.claude-sonnet/.test(o.id) && o.where.startsWith('Global'))
+    || options.find((o) => /anthropic\.claude-sonnet/.test(o.id))
+    || options.find((o) => o.provider === 'Anthropic') || options[0];
+  return { options, recommended: recommended?.id || '' };
+}
+
 export async function alternatives(target, kind, failed) {
   const pool = kind === 'builder' ? BUILDER_TYPES : SERVER_TYPES;
   if (!TYPE_RE.test(failed || '')) throw userError('Unknown instance type.');

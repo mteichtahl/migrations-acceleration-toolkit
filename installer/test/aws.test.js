@@ -226,3 +226,25 @@ test('relaunch: clears the failed install and starts again with the new build se
   assert.equal(p.AdminEmail, 'a@b.co');
   assert.equal(p.BuilderImageId, undefined);
 });
+
+test('listModels lists text models, Anthropic first, and recommends a global Claude Sonnet profile', async () => {
+  stub({
+    ListFoundationModelsCommand: () => ({ modelSummaries: [
+      { modelId: 'anthropic.claude-sonnet-5-5', modelName: 'Claude Sonnet 5.5', providerName: 'Anthropic', inferenceTypesSupported: ['INFERENCE_PROFILE'], modelLifecycle: { status: 'ACTIVE' } },
+      { modelId: 'anthropic.claude-haiku-5-5', modelName: 'Claude Haiku 5.5', providerName: 'Anthropic', inferenceTypesSupported: ['ON_DEMAND', 'INFERENCE_PROFILE'], modelLifecycle: { status: 'ACTIVE' } },
+      { modelId: 'amazon.nova-pro-v1:0', modelName: 'Nova Pro', providerName: 'Amazon', inferenceTypesSupported: ['ON_DEMAND'], modelLifecycle: { status: 'ACTIVE' } },
+      { modelId: 'anthropic.claude-old', modelName: 'Old', providerName: 'Anthropic', inferenceTypesSupported: ['ON_DEMAND'], modelLifecycle: { status: 'LEGACY' } },
+    ] }),
+    ListInferenceProfilesCommand: () => ({ inferenceProfileSummaries: [
+      { inferenceProfileId: 'apac.anthropic.claude-sonnet-5-5', status: 'ACTIVE', type: 'SYSTEM_DEFINED' },
+      { inferenceProfileId: 'global.anthropic.claude-sonnet-5-5', status: 'ACTIVE', type: 'SYSTEM_DEFINED' },
+      { inferenceProfileId: 'global.cohere.embed-v4', status: 'ACTIVE', type: 'SYSTEM_DEFINED' },
+    ] }),
+  });
+  const r = await aws.listModels(target);
+  assert.equal(r.recommended, 'global.anthropic.claude-sonnet-5-5');
+  const ids = r.options.map((o) => o.id);
+  assert.deepEqual(ids, ['global.anthropic.claude-sonnet-5-5', 'apac.anthropic.claude-sonnet-5-5', 'anthropic.claude-haiku-5-5', 'amazon.nova-pro-v1:0']);
+  assert.equal(r.options[0].where, 'Global routing');
+  assert.equal(r.options[2].where, 'This Region only');
+});
