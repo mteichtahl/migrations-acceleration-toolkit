@@ -188,7 +188,7 @@ Resources:
               CWEOF
                 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/mat-install.json || echo "Live log streaming is unavailable; the install continues."
               fi
-              dnf install -y docker git jq openssl tar gzip findutils
+              dnf install -y docker git jq openssl tar gzip findutils make gcc gcc-c++ python3
               systemctl enable --now docker
               if ! swapon --show | grep -q /swapfile; then
                 fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
