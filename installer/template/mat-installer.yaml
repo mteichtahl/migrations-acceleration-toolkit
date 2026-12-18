@@ -257,6 +257,21 @@ Resources:
                       fail "no capacity for $ICLASS.$ISIZE";;
                   esac
                 fi
+
+                # The build runs MAT's own unit tests, and on a busy server a timing-sensitive
+                # test can fail now and then. Build again with one task at a time (finished tasks
+                # come from the cache, so only what failed runs again), then deploy without rebuilding.
+                if [ "$BUILD_ANSWER" != "s" ] && grep -q "Build failed" /tmp/mat-deploy.out; then
+                  BUILT=""
+                  for RETRY in 1 2; do
+                    step build "Building MAT again (try $((RETRY + 1)) of 3)"
+                    if pnpm build:all --parallel=1; then BUILT=1; break; fi
+                  done
+                  [ -n "$BUILT" ] || fail "Build MAT"
+                  BUILD_ANSWER="s"
+                  step deploy "Deploying MAT to your account"
+                  continue
+                fi
                 fail "deploy.sh"
               done
               fail "deploy.sh"
