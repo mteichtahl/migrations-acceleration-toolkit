@@ -547,11 +547,22 @@ export async function status(target) {
     phases: PHASE_NAMES,
     builder: key === 'failed' ? text : '',
     startedAt: created?.toISOString() || null,
-    matUrl: matUrl(outputs.MatUrl),
+    matUrl: matUrl(outputs.MatUrl) || (state === 'done' ? await matStackUrl(cfn) : ''),
     problems,
     setup,
     needDecision,
   };
+}
+
+// Reads MAT's own address from MAT's stack, for installs whose address the installer missed.
+async function matStackUrl(cfn) {
+  try {
+    const m = (await cfn.send(new DescribeStacksCommand({ StackName: 'mat' }))).Stacks?.[0];
+    const o = (m?.Outputs || []).find((x) => /^maturl/i.test(x.OutputKey || ''));
+    return matUrl(o?.OutputValue);
+  } catch {
+    return '';
+  }
 }
 
 // MAT reports a bare load balancer name (no https://) when no custom domain is set.

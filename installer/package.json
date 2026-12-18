@@ -1,6 +1,6 @@
 {
   "name": "mat-web-installer",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Local web installer for the Migrations Acceleration Toolkit (MAT). Runs on your computer, uses your own AWS credentials, and deploys MAT into your account.",
   "license": "Apache-2.0",
   "type": "module",

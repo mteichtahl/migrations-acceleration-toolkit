@@ -515,8 +515,9 @@ function leftoverPanel(host,kind){
    const ul=el("ul");ul.append(el("li","Follow it: watch the earlier install carry on, with its logs. Nothing is removed."),el("li","Stop and remove it: end the earlier install and clean up what it created, so you can start fresh."));box.append(ul);
    row.append(btn("Follow the earlier install",false,follow),btn("Stop and remove it",true,confirmIt));
   }else{
-   box.append(el("p",kind==="done"?"The installer only keeps its build server while it works. Removing it is safe and frees up your account for a new install.":"Removing it cleans up what the earlier attempt created, so you can start fresh."));
-   row.append(btn(kind==="stuck"?"Try removing it again":"Remove leftover install",false,confirmIt));
+   box.append(el("p",kind==="done"?"MAT is already installed here. Open the finished install to get the Open MAT button, or remove the build server. Removing it is safe: MAT keeps running, and it frees up your account for a new install.":"Removing it cleans up what the earlier attempt created, so you can start fresh."));
+   if(kind==="done")row.append(btn("Open the finished install",false,follow));
+   row.append(btn(kind==="stuck"?"Try removing it again":"Remove leftover install",kind==="done",confirmIt));
   }
   box.append(row);
  };

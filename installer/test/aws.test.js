@@ -106,6 +106,17 @@ test('status: maps builder progress and finished stack', async () => {
   s = await aws.status(target);
   assert.equal(s.state, 'done');
   assert.equal(s.matUrl, 'https://mat-123.us-east-1.elb.amazonaws.com');
+
+  // An install from before 0.4.4 stored a bare name or nothing: read MAT's own stack instead.
+  stub({
+    DescribeStacksCommand: (i) => i.StackName === 'mat'
+      ? { Stacks: [{ StackStatus: 'CREATE_COMPLETE', Outputs: [{ OutputKey: 'maturl8A1B2C', OutputValue: 'mat-9.sa-east-1.elb.amazonaws.com' }] }] }
+      : { Stacks: [{ StackStatus: 'CREATE_COMPLETE', CreationTime: created, Outputs: [{ OutputKey: 'MatUrl', OutputValue: '' }] }] },
+    GetParameterCommand: () => ({ Parameter: { Value: 'done|DONE', LastModifiedDate: new Date() } }),
+    DescribeStackEventsCommand: () => ({ StackEvents: [] }),
+  });
+  s = await aws.status(target);
+  assert.equal(s.matUrl, 'https://mat-9.sa-east-1.elb.amazonaws.com');
 });
 
 test('status: failure reasons come through', async () => {
